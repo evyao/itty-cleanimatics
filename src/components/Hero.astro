@@ -123,10 +123,12 @@ import { media } from '../data/media';
     position: absolute;
     z-index: 1;
     right: 0;
-    top: 50%;
-    translate: 0 -50%;
+    /* Centred with auto margins: the build drops a `translate` set next to `transform`. */
+    top: 0;
+    bottom: 1.6rem;
+    height: fit-content;
     width: min(34%, 30rem);
-    margin: 0;
+    margin: auto 0;
     border-radius: 1.1rem;
     overflow: hidden;
     box-shadow: 0 30px 60px -30px rgba(20, 20, 40, 0.5);
@@ -352,7 +354,7 @@ import { media } from '../data/media';
     .loop {
       top: auto;
       bottom: 60%;
-      translate: none;
+      margin: 0;
       width: 52%;
       border-radius: 0.7rem;
     }
