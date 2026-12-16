@@ -1,0 +1,390 @@
+---
+import { robotStops } from '../data/robot';
+import { asset } from '../lib/asset';
+---
+
+<section class="robot-intro" id="robot">
+  <div class="wrap">
+    <p class="eyebrow">Implementation</p>
+    <h2>Introducing our robot</h2>
+    <p class="lede">Thanks to Gradient Robotics, our team had a two-armed mobile manipulator to work with.</p>
+  </div>
+</section>
+
+<div
+  class="showcase"
+  aria-label="The robot, part by part"
+  style={`--stops: ${robotStops.length}`}
+  data-model={asset('models/maver_x4.glb')}
+  data-stops={JSON.stringify(robotStops)}
+>
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="fallback" hidden>
+      <p>The 3D model needs WebGL. The parts are listed below.</p>
+    </div>
+
+    <svg class="leader" aria-hidden="true"><line /><circle r="5" /><circle class="pulse" r="5" /></svg>
+
+    <div class="cards">
+      {
+        robotStops.map((stop, i) => (
+          <article class="part-card" data-index={i}>
+            <p class="part-index">
+              {String(i + 1).padStart(2, '0')} / {String(robotStops.length).padStart(2, '0')}
+            </p>
+            <h3>{stop.title}</h3>
+            <p>{stop.body}</p>
+            {stop.spec && <p class:list={['spec', stop.tone]} set:html={stop.spec} />}
+          </article>
+        ))
+      }
+    </div>
+
+    <nav class="rail" aria-label="Robot parts">
+      {
+        robotStops.map((stop, i) => (
+          <button type="button" data-index={i}>
+            <span class="tick" />
+            <span class="name">{stop.label}</span>
+          </button>
+        ))
+      }
+    </nav>
+
+    <p class="hint">Scroll to turn the robot</p>
+    <p class="credit">3D model from the robot description in <a href="https://github.com/ZiWang1105/hexfellow-deploy">hexfellow-deploy</a></p>
+  </div>
+</div>
+
+<style>
+  .showcase {
+    position: relative;
+    height: calc(var(--stops) * 110vh);
+    background: var(--stage);
+    color: var(--stage-ink);
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 55% at 50% 58%, rgba(var(--accent-rgb), 0.16), transparent 70%),
+      radial-gradient(120% 80% at 50% 110%, #1b1d24, transparent 60%),
+      var(--stage);
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+
+  canvas.ready {
+    opacity: 1;
+  }
+
+  .fallback[hidden] {
+    display: none;
+  }
+
+  .fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #9a9aa2;
+  }
+
+  .leader {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .leader.on {
+    opacity: 1;
+  }
+
+  .leader line {
+    stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  .leader circle {
+    fill: var(--accent);
+  }
+
+  .leader .pulse {
+    fill: none;
+    stroke: var(--accent);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse 1.8s var(--ease-out) infinite;
+  }
+
+  @keyframes pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(4.5);
+      opacity: 0;
+    }
+  }
+
+  .cards {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .part-card {
+    position: absolute;
+    top: 50%;
+    width: min(22rem, calc(100vw - 2rem));
+    padding: 1.3rem 1.4rem 1.2rem;
+    border-radius: 1rem;
+    background: rgba(18, 19, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+    opacity: 0;
+    transform: translate(var(--dx, 0), -50%) translateY(1.5rem) scale(0.96);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+
+  .part-card.left {
+    left: clamp(1rem, 11vw, 11rem);
+    --dx: -1.5rem;
+  }
+
+  .part-card.right {
+    right: clamp(1rem, 6vw, 6rem);
+    --dx: 1.5rem;
+  }
+
+  .part-card.on {
+    opacity: 1;
+    --dx: 0;
+    transform: translate(0, -50%);
+  }
+
+  .part-card h3 {
+    color: #fff;
+    margin: 0.2rem 0 0.6rem;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+  }
+
+  .part-card p {
+    color: #c9c9cf;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    margin: 0 0 0.8rem;
+  }
+
+  .part-index {
+    font-family: var(--font-mono);
+    font-size: 0.72rem !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .part-index {
+    color: #7e7e88 !important;
+    margin: 0 !important;
+  }
+
+  .part-card .spec {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    color: #a8b8ff;
+    display: inline-block;
+    padding: 0.3rem 0.6rem;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.16);
+  }
+
+  .spec :global(i) {
+    font-family: 'Latin Modern Math', 'STIX Two Math', 'Cambria Math', 'Times New Roman', serif;
+    font-size: 1.15em;
+  }
+
+  .spec :global(sub) {
+    font-size: 0.7em;
+    line-height: 0;
+  }
+
+  .part-card .spec.green {
+    color: #7fe0a7;
+    background: rgba(72, 190, 120, 0.16);
+  }
+
+  .robot-intro {
+    background: var(--stage);
+    color: var(--stage-ink);
+    padding: 5rem 0 1rem;
+  }
+
+  .robot-intro h2 {
+    color: #fff;
+  }
+
+  .robot-intro .lede {
+    color: #c9c9cf;
+  }
+
+  .credit {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.6rem;
+    margin: 0;
+    font-size: 0.68rem;
+    color: #6f6f78;
+  }
+
+  .credit a {
+    color: inherit;
+  }
+
+  .rail {
+    position: absolute;
+    left: clamp(0.75rem, 2vw, 1.75rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .rail button {
+    all: unset;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+    color: #6f6f78;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .rail button:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .rail .tick {
+    width: 0.9rem;
+    height: 1px;
+    background: currentColor;
+    transition: width var(--dur) var(--ease-spring);
+  }
+
+  .rail .name {
+    opacity: 0;
+    transform: translateX(-0.4rem);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+
+  .rail:hover .name,
+  .rail button.on .name {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rail button.on {
+    color: #fff;
+  }
+
+  .rail button.on .tick {
+    width: 2rem;
+    background: var(--accent);
+  }
+
+  .hint {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #75757e;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+
+  .hint.gone {
+    opacity: 0;
+  }
+
+  @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+    .part-card,
+    .part-card.left,
+    .part-card.right {
+      left: 1rem;
+      right: 1rem;
+      width: auto;
+      top: auto;
+      bottom: 2rem;
+      transform: translateY(1.5rem);
+    }
+
+    .part-card.on {
+      transform: none;
+    }
+
+    /* Below the two-row nav, which would otherwise cover it. */
+    .rail {
+      top: 5.75rem;
+      left: 1rem;
+      transform: none;
+      flex-direction: row;
+      gap: 0.35rem;
+    }
+
+    .rail button {
+      padding: 0.7rem 0;
+    }
+
+    .rail .name {
+      display: none;
+    }
+
+    .leader,
+    .hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const section = document.querySelector<HTMLElement>('.showcase');
+  if (section) import('../scripts/robot').then(({ mountRobot }) => mountRobot(section));
+</script>

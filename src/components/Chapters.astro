@@ -1,0 +1,264 @@
+---
+import { asset } from '../lib/asset';
+
+// Times are seconds in the full-length run; the video shown is that run sped up by `speed`.
+const { video, speed, length, chapters, title, note } = Astro.props;
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? length }));
+---
+
+<figure class="run" data-reveal data-speed={speed}>
+  <figcaption>
+    <h3>{title}</h3>
+    <span>{note}</span>
+  </figcaption>
+  <ol>
+    {
+      stages.map((s, i) => (
+        <li class:list={{ on: i === 0 }} style={`--w: ${s.end - s.at}`}>
+          <button type="button" data-at={s.at / speed} data-end={s.end / speed} aria-current={i === 0 ? 'step' : undefined} aria-label={`Stage ${i + 1} of ${stages.length}: ${s.title}`}>
+            <span class="label">
+              <b>{String(i + 1).padStart(2, '0')}</b>
+              <span class="name">{s.title}</span>
+            </span>
+            <span class="track"><i /></span>
+          </button>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="screen">
+    <video data-src={asset(`media/video/${video}.mp4`)} poster={asset(`media/video/${video}.jpg`)} muted loop playsinline preload="none" tabindex="0" aria-label={`${title}. Press Enter or Space to play or pause.`}></video>
+    <p class="badge" aria-hidden="true">{speed}× <span data-clock>0:00</span> / {clock(length)}</p>
+  </div>
+</figure>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.run')) {
+    const video = root.querySelector('video')!;
+    const clock = root.querySelector('[data-clock]')!;
+    const speed = Number(root.dataset.speed);
+    const steps = [...root.querySelectorAll<HTMLElement>('li')];
+    const buttons = steps.map((li) => li.querySelector('button')!);
+    const fills = steps.map((li) => li.querySelector('i')!);
+    const load = () => {
+      if (!video.src) video.src = video.dataset.src!;
+    };
+
+    // Drawn every frame, not on `timeupdate` (about 4 per second), so the bar moves smoothly.
+    const draw = () => {
+      const t = video.currentTime;
+      const real = Math.floor(t * speed);
+      const text = `${Math.floor(real / 60)}:${String(real % 60).padStart(2, '0')}`;
+      if (clock.textContent !== text) clock.textContent = text;
+      // A seek can land a few milliseconds short of the requested time.
+      let current = 0;
+      buttons.forEach((button, i) => {
+        if (t >= Number(button.dataset.at) - 0.05) current = i;
+      });
+      buttons.forEach((button, i) => {
+        const from = Number(button.dataset.at);
+        const to = Number(button.dataset.end);
+        const on = i === current;
+        fills[i].style.transform = `scaleX(${Math.min(1, Math.max(0, (t - from) / (to - from)))})`;
+        steps[i].classList.toggle('on', on);
+        steps[i].classList.toggle('done', i < current);
+        if (on) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    let frame = 0;
+    const tick = () => {
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    video.addEventListener('play', () => {
+      cancelAnimationFrame(frame);
+      tick();
+    });
+    video.addEventListener('pause', () => cancelAnimationFrame(frame));
+    video.addEventListener('seeked', draw);
+
+    const toggle = () => {
+      load();
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    };
+    video.addEventListener('click', toggle);
+    video.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggle();
+    });
+    for (const button of buttons)
+      button.addEventListener('click', () => {
+        load();
+        video.currentTime = Number(button.dataset.at);
+        video.play().catch(() => {});
+      });
+  }
+</script>
+
+<style>
+  .run {
+    margin: 1.75rem 0 2.25rem;
+    padding: clamp(0.75rem, 2vw, 1rem);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 1.1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.75rem;
+  }
+
+  h3 {
+    margin: 0;
+  }
+
+  .screen {
+    position: relative;
+  }
+
+  video:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.8rem;
+    background: #000;
+    cursor: pointer;
+  }
+
+  .badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    margin: 0;
+    padding: 0.2rem 0.55rem;
+    border-radius: 99px;
+    background: rgba(10, 10, 12, 0.6);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .badge [data-clock] {
+    margin-left: 0.8em;
+  }
+
+  ol {
+    display: flex;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+  }
+
+  /* Width follows the stage's duration, but never clips its label. */
+  li {
+    flex: var(--w) 1 0;
+    min-width: max-content;
+    margin: 0;
+  }
+
+  button {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    border-radius: 0.3rem;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    height: 2.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Upcoming stages are faded, the current one takes the accent, finished ones turn light. */
+  .label {
+    gap: 0.75em;
+    color: color-mix(in srgb, var(--muted) 65%, transparent);
+    transition: color var(--dur) var(--ease-out);
+  }
+
+  b {
+    font-weight: 500;
+  }
+
+  button:hover .label {
+    color: var(--muted);
+  }
+
+  li.done .label {
+    color: var(--ink-soft);
+  }
+
+  li.on .label {
+    color: var(--accent);
+  }
+
+  .track {
+    display: block;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--line);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  button:hover .track {
+    background: color-mix(in srgb, var(--accent) 35%, var(--line));
+  }
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /* All three stage names still fit on one line on a small phone. */
+  @media (max-width: 420px) {
+    ol {
+      gap: 0.25rem;
+    }
+
+    .label {
+      gap: 0.45em;
+      font-size: 0.65rem;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .label,
+    .track {
+      transition: none;
+    }
+  }
+</style>

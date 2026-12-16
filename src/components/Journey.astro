@@ -1,0 +1,223 @@
+---
+const events = [
+  { date: 'Oct 5–29', who: 'Zi Wang (lab)', title: 'The starting point', body: 'We forked the lab’s Maver X4 stack: a fixed-base Pink IK solver, the shared-memory runtime, MuJoCo simulator and camera calibration tools.' },
+  { date: 'Nov 1', who: 'Bryan', title: 'Running on a Mac', body: 'Ported the shared-memory runtime and interactive IK to macOS so the whole team could simulate locally.' },
+  { date: 'Nov 3', who: 'Liam', title: 'Audit and plan', body: 'Checked what the inherited code actually did, wrote the known-issues reference and the project plan with demo levels.' },
+  { date: 'Nov 6', who: 'Bryan', title: 'Whole body', body: 'Base, lift and arms in one QP, with simulated wheel odometry and a dead zone that keeps the base parked for small moves.' },
+  { date: 'Nov 7–8', who: 'Liam · Varun', title: 'Paths and eyes', body: 'Zigzag and circle wipe paths with coverage scoring; a rendered head camera that finds the table from its corner tags.' },
+  { date: 'Nov 10', who: 'Eva', title: 'Keep-out', body: 'A hard table keep-out in the QP and a recommended base path around the table, followed as a soft reference.' },
+  { date: 'Nov 11–13', who: 'Bryan · Liam', title: 'Trajectories and baselines', body: 'Time-parameterised hand trajectories with feedforward and delay compensation; whole body benchmarked against drive-stop-wipe and a locked base.' },
+  { date: 'Nov 18–20', who: 'Eva · Varun', title: 'Sensed table, end to end', body: 'Planning the lap and keep-out from the sensed table and odometry pose; vision and wiping merged into one run.' },
+  { date: 'Dec 1', who: 'Team · Zi', title: 'First robot sessions', body: 'Thirteen arm-only runs on the real robot. The GP80 grippers were removed and replaced by UMI grippers.' },
+  { date: 'Dec 5', who: 'Bryan · Eva · Liam', title: 'Base and arms move together', body: 'One-side wipe with an approach drive and a live run panel; ZED calibrated without its SDK; UMI gripper driver.' },
+  { date: 'Dec 8', who: 'Bryan · Eva', title: 'Line tracing and drift correction', body: 'Ink detection, line-following plans and cleared-% verification; odometry corrected from the table tags during a run.' },
+  { date: 'Dec 9–10', who: 'Team', title: 'Cleared 100%', body: 'A line erased completely on the robot; two pick-and-places with the left hand; the demo mat set up for showcase.' },
+];
+---
+
+<div class="journey" style={`--n: ${events.length}`}>
+  <div class="pin">
+    <div class="head">
+      <h3>How it came together</h3>
+      <p>Six weeks across four branches, from the commit history.</p>
+    </div>
+    <ol class="track">
+      {
+        events.map((e, i) => (
+          <li style={`--i: ${i}`}>
+            <span class="date">{e.date}</span>
+            <span class="node" aria-hidden="true" />
+            <h4>{e.title}</h4>
+            <p>{e.body}</p>
+            <span class="who">{e.who}</span>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+
+<style>
+  .journey {
+    position: relative;
+    height: calc(var(--n) * 28vh + 100vh);
+    margin: 1rem 0 3rem;
+  }
+
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .head h3 {
+    margin: 0 0 0.3rem;
+  }
+
+  .head p {
+    color: var(--muted);
+    margin: 0 0 2.5rem;
+  }
+
+  .track {
+    --card: 19rem;
+    display: flex;
+    gap: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 0.25rem;
+    transform: translateX(calc(var(--x, 0) * -1px));
+    will-change: transform;
+  }
+
+  .track::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2.35rem;
+    height: 1px;
+    background: var(--line);
+  }
+
+  li {
+    position: relative;
+    flex: none;
+    width: var(--card);
+    margin: 0;
+    opacity: 0.35;
+    transform: translateY(0.75rem);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+
+  li.seen {
+    opacity: 1;
+    transform: none;
+  }
+
+  .date {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 0.9rem;
+  }
+
+  .node {
+    display: block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    margin-bottom: 1.1rem;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  li.seen .node {
+    background: var(--accent);
+  }
+
+  h4 {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.4rem;
+  }
+
+  p {
+    font-size: 0.9rem;
+    margin: 0 0 0.6rem;
+  }
+
+  .who {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .bar {
+    margin-top: 2.5rem;
+    height: 2px;
+    background: var(--line);
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+
+  @media (max-width: 760px), (prefers-reduced-motion: reduce) {
+    .journey {
+      height: auto;
+    }
+
+    .pin {
+      position: static;
+      height: auto;
+    }
+
+    .track {
+      flex-direction: column;
+      transform: none;
+      border-left: 1px solid var(--line);
+      padding-left: 1.4rem;
+      gap: 1.6rem;
+    }
+
+    .track::before,
+    .bar {
+      display: none;
+    }
+
+    li {
+      width: auto;
+      opacity: 1;
+      transform: none;
+    }
+
+    .node {
+      position: absolute;
+      left: calc(-1.4rem - 0.45rem);
+      top: 0.15rem;
+      background: var(--accent);
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.journey').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.track')!;
+    const bar = root.querySelector<HTMLElement>('.bar')!;
+    const items = [...track.querySelectorAll<HTMLElement>('li')];
+    const pinned = () => matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)').matches;
+    const update = () => {
+      if (!pinned()) {
+        items.forEach((li) => li.classList.add('seen'));
+        return;
+      }
+      const span = root.offsetHeight - innerHeight;
+      const raw = -root.getBoundingClientRect().top / Math.max(1, span);
+      const p = Math.min(1, Math.max(0, (raw - 0.08) / 0.84));
+      const overflow = Math.max(0, track.scrollWidth - track.parentElement!.clientWidth + 16);
+      track.style.setProperty('--x', String(p * overflow));
+      bar.style.setProperty('--p', String(p));
+      const edge = track.parentElement!.getBoundingClientRect().right;
+      items.forEach((li) => li.classList.toggle('seen', li.getBoundingClientRect().left < edge - li.offsetWidth * 0.6));
+    };
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  });
+</script>

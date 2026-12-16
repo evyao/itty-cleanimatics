@@ -1,0 +1,307 @@
+---
+interface Node {
+  id: string;
+  x: number;
+  y: number;
+  h?: number;
+  title: string;
+  sub: string;
+  body: string;
+  file: string;
+  lane: 'sense' | 'plan' | 'control' | 'act';
+}
+
+const W = 210;
+const nodes: Node[] = [
+  { id: 'cam', lane: 'sense', x: 20, y: 70, title: 'ZED 2i head camera', sub: '1920×1080 · USB', body: 'Read as a plain USB (UVC) camera because the desktop has no NVIDIA GPU for the ZED SDK. We calibrated it ourselves: 44 ChArUco views, 0.28 px RMS.', file: 'scripts/calibrate_zed.py' },
+  { id: 'tags', lane: 'sense', x: 20, y: 170, title: 'AprilTag detection', sub: '36h11 · 4 × 10 cm', body: 'Finds the four corner tags and turns each into a pose through the intrinsics, the floor-fitted camera extrinsic and the lift’s forward kinematics.', file: 'wiping/table_sensing.py' },
+  { id: 'table', lane: 'sense', x: 20, y: 270, title: 'Table pose', sub: 'Kabsch fit · odom frame', body: 'A 2D fit of the tag centres gives the table’s x, y and yaw in the base frame; composed with odometry at the image time, in the odometry frame. Averaged over 4 s.', file: 'scripts/sense_table_zed.py' },
+  { id: 'line', lane: 'sense', x: 20, y: 370, title: 'Line extraction', sub: 'homography · 2 mm/px', body: 'The four tags rectify the image onto the mat. Ink is local darkness against a median-blurred background, thinned to a skeleton; the longest chain is the line.', file: 'scripts/dirt_map.py' },
+  { id: 'plan', lane: 'plan', x: 300, y: 170, title: 'Wipe planner', sub: 'circles r 5.1 cm', body: 'Trims the line to what the arm can reach, extends both ends 5 cm, and lays circles along it: 2.2 cm of line per turn, at least 3.6 s per turn.', file: 'scripts/make_trace_plan.py' },
+  { id: 'baseref', lane: 'plan', x: 300, y: 270, title: 'Base reference', sub: 'soft · smoothed line', body: 'The line, low-passed as hard as the arm’s reach allows, becomes the base path. It is a cost, not a command: the hand task wins when they disagree.', file: 'scripts/make_trace_plan.py' },
+  { id: 'traj', lane: 'plan', x: 300, y: 370, title: 'Trajectory playback', sub: 'pose · twist · accel', body: 'Samples the hand pose, its velocity and acceleration (feedforward) and the base reference on the control clock, every tick.', file: 'control/trajectory_mode.py' },
+  { id: 'qp', lane: 'control', x: 580, y: 255, h: 96, title: 'Whole-body QP IK', sub: '100 Hz · 18 coords, 17 free', body: 'One quadratic program over base x, y, yaw, the lift and 14 arm joints (lift locked). Hand tasks, soft base reference, posture costs; joint position, velocity, acceleration, jerk and torque limits. Solved with DAQP in about 3.4 ms.', file: 'control/whole_body_ik.py' },
+  { id: 'drift', lane: 'control', x: 580, y: 420, title: 'Drift correction', sub: 'C = T_ref · T_seen⁻¹', body: 'The table doesn’t move, so any change in its pose in the odometry frame is odometry error. The IK uses C ∘ odometry, low-passed (2 s) and rate-limited (1 cm/s, 1°/s).', file: 'control/table_tracking.py' },
+  { id: 'arms', lane: 'act', x: 860, y: 170, title: 'Arm MIT commands', sub: 'q, q̇, τ, kp, kd × 14', body: 'Each joint gets a joint-impedance target. On a QP fault the arms hold their last good reference. Commands expire after 100 ms.', file: 'native.py' },
+  { id: 'base', lane: 'act', x: 860, y: 270, title: 'Base velocity', sub: 'vx, vy, ωz', body: 'One body-frame velocity per tick, capped at 0.15 m/s and 0.15 rad/s in our runs. Zero on a fault.', file: 'native.py' },
+  { id: 'robot', lane: 'act', x: 860, y: 370, title: 'Maver X4', sub: 'Ethernet · 250 Hz reports', body: 'Arms, lift and base through the vendor SDK over wired Ethernet. A person stands at the physical E-stop for every run.', file: 'configs/hardware/wbik_robot/' },
+  { id: 'odo', lane: 'act', x: 860, y: 470, title: 'Encoders + odometry', sub: '≤ 100 ms old', body: 'Joint encoders give the arm state; wheel odometry gives the base pose. Feedback older than 100 ms is a fault.', file: 'control/whole_body_ik.py' },
+];
+
+const edges: [string, string, string?][] = [
+  ['cam', 'tags'],
+  ['tags', 'table'],
+  ['table', 'line'],
+  ['table', 'plan'],
+  ['line', 'plan'],
+  ['plan', 'baseref'],
+  ['baseref', 'traj'],
+  ['traj', 'qp'],
+  ['qp', 'arms'],
+  ['qp', 'base'],
+  ['arms', 'robot'],
+  ['base', 'robot'],
+  ['robot', 'odo'],
+  ['odo', 'drift', 'loop'],
+  ['drift', 'qp', 'loop'],
+  ['tags', 'drift', 'loop'],
+];
+
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const H = (n: Node) => n.h ?? 64;
+function path([a, b]: [string, string, string?]) {
+  const p = byId[a];
+  const q = byId[b];
+  if (p.x === q.x && q.y - p.y > 120) {
+    const x = p.x + W;
+    const y1 = p.y + H(p) / 2;
+    const y2 = q.y + H(q) / 2;
+    return `M${x},${y1} C${x + 22},${y1} ${x + 22},${y1} ${x + 22},${y1 + 22} L${x + 22},${y2 - 22} C${x + 22},${y2} ${x + 22},${y2} ${x},${y2}`;
+  }
+  if (p.x === q.x) {
+    const x = p.x + W / 2;
+    return q.y > p.y ? `M${x},${p.y + H(p)} L${x},${q.y}` : `M${x},${p.y} L${x},${q.y + H(q)}`;
+  }
+  if (q.x > p.x) {
+    const x1 = p.x + W;
+    const y1 = p.y + H(p) / 2;
+    const x2 = q.x;
+    const y2 = q.y + H(q) / 2;
+    const mx = (x1 + x2) / 2;
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  }
+  if (a === 'drift') {
+    const x = q.x + W / 2;
+    return `M${x},${p.y} L${x},${q.y + H(q)}`;
+  }
+  const x1 = p.x;
+  const y1 = p.y + H(p) / 2;
+  const x2 = q.x + W;
+  const y2 = q.y + H(q) / 2;
+  const mx = (x1 + x2) / 2;
+  return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+}
+function tagsToDrift() {
+  const t = byId.tags;
+  const d = byId.drift;
+  return `M${t.x},${t.y + 40} C${t.x - 14},${t.y + 40} ${t.x - 14},${t.y + 40} ${t.x - 14},${t.y + 80} L${t.x - 14},${d.y + 50} C${t.x - 14},${d.y + 75} ${t.x},${d.y + 75} ${t.x + 40},${d.y + 75} L${d.x - 20},${d.y + 75} C${d.x},${d.y + 75} ${d.x},${d.y + 64} ${d.x + 20},${d.y + 64}`;
+}
+const lanes = [
+  ['Sense', 20],
+  ['Plan', 300],
+  ['Control', 580],
+  ['Act', 860],
+] as const;
+---
+
+<div class="system" data-reveal>
+  <div class="scroller">
+    <svg viewBox="0 0 1110 560" role="img" aria-labelledby="system-title">
+      <title id="system-title">System diagram: camera, tag detection, table pose and line extraction feed a wipe planner and base reference; trajectory playback feeds the whole-body QP, which commands the arms and base; odometry and tag sightings feed drift correction back to the QP.</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9z" class="arrowhead"></path>
+        </marker>
+      </defs>
+      {
+        lanes.map(([label, x]) => (
+          <text class="lane" x={x} y="36">
+            {label}
+          </text>
+        ))
+      }
+      {
+        edges.map((e) => (
+          <path
+            class:list={['edge', e[2]]}
+            d={e[0] === 'tags' && e[1] === 'drift' ? tagsToDrift() : path(e)}
+            data-from={e[0]}
+            data-to={e[1]}
+            marker-end="url(#arrow)"
+          />
+        ))
+      }
+      {
+        nodes.map((n) => (
+          <g class:list={['node', n.lane]} data-id={n.id} tabindex="0" role="button" aria-label={`${n.title}: ${n.body}`}>
+            <rect x={n.x} y={n.y} width={W} height={H(n)} rx="12" />
+            <text class="title" x={n.x + 16} y={n.y + H(n) / 2 - 4}>
+              {n.title}
+            </text>
+            <text class="sub" x={n.x + 16} y={n.y + H(n) / 2 + 16}>
+              {n.sub}
+            </text>
+          </g>
+        ))
+      }
+      <text class="note" x="300" y="520">Loop closes at the robot: encoders and odometry return to the QP every tick.</text>
+    </svg>
+  </div>
+  <div class="detail" aria-live="polite">
+    {
+      nodes.map((n, i) => (
+        <div class="info" data-for={n.id} hidden={i !== 7}>
+          <h4>{n.title}</h4>
+          <p>{n.body}</p>
+          <code>{n.file}</code>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .system {
+    margin: 2.5rem 0;
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .scroller {
+    overflow-x: auto;
+    padding: 1rem 1rem 0;
+  }
+
+  svg {
+    display: block;
+    min-width: 46rem;
+    width: 100%;
+    height: auto;
+    font-family: var(--font-sans);
+  }
+
+  .lane {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    fill: var(--muted);
+  }
+
+  .edge {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 7;
+    animation: flow 1.2s linear infinite;
+    transition: stroke var(--dur-fast) var(--ease-out);
+  }
+
+  .edge.loop {
+    stroke: color-mix(in srgb, var(--warn) 45%, var(--line));
+  }
+
+  .edge.hot {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .arrowhead {
+    fill: var(--muted);
+  }
+
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+
+  .node {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .node rect {
+    fill: var(--bg);
+    stroke: var(--line);
+    stroke-width: 1.2;
+    transition:
+      fill var(--dur-fast) var(--ease-out),
+      stroke var(--dur-fast) var(--ease-out);
+  }
+
+  .node.control rect {
+    fill: var(--accent-soft);
+    stroke: color-mix(in srgb, var(--accent) 40%, var(--line));
+  }
+
+  .node:hover rect,
+  .node:focus-visible rect,
+  .node.on rect {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .node .title {
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+
+  .node .sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    fill: var(--muted);
+  }
+
+  .note {
+    font-size: 12px;
+    fill: var(--muted);
+    font-style: italic;
+  }
+
+  .detail {
+    border-top: 1px solid var(--line);
+    padding: 1.1rem 1.4rem 1.2rem;
+    min-height: 8.5rem;
+  }
+
+  .info h4 {
+    margin: 0 0 0.35rem;
+  }
+
+  .info p {
+    margin: 0 0 0.6rem;
+    max-width: 48rem;
+    font-size: 0.93rem;
+  }
+
+  .info:not([hidden]) {
+    animation: fade var(--dur) var(--ease-out);
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(0.4rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .edge {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.system').forEach((root) => {
+    const nodes = [...root.querySelectorAll<SVGGElement>('.node')];
+    const edges = [...root.querySelectorAll<SVGPathElement>('.edge')];
+    const infos = [...root.querySelectorAll<HTMLElement>('.info')];
+    const select = (id: string) => {
+      nodes.forEach((n) => n.classList.toggle('on', n.dataset.id === id));
+      edges.forEach((e) => e.classList.toggle('hot', e.dataset.from === id || e.dataset.to === id));
+      infos.forEach((info) => (info.hidden = info.dataset.for !== id));
+    };
+    nodes.forEach((n) => {
+      n.addEventListener('mouseenter', () => select(n.dataset.id!));
+      n.addEventListener('focus', () => select(n.dataset.id!));
+      n.addEventListener('click', () => select(n.dataset.id!));
+    });
+    select('qp');
+  });
+</script>

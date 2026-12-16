@@ -1,0 +1,105 @@
+---
+import { asset } from '../lib/asset';
+
+const members = [
+  {
+    name: 'Bryan Huang',
+    photo: 'team-bryan',
+    bio: 'Fourth-year ECE and Physics. Works on egocentric data infrastructure and computer vision, and wants to bring robots into the home.',
+  },
+  {
+    name: 'Eva Yao',
+    photo: 'team-eva',
+    bio: 'ECE student drawn to surgical and bio-robotics. Has built 3D reconstruction pipelines and does sensor firmware at SANDLab.',
+  },
+  {
+    name: 'Liam Imagawa',
+    bio: 'Fourth-year Aerospace and Physics. Researches control and multi-agent planning in the Arcak group at BAIR.',
+  },
+  {
+    name: 'Varun Chakka',
+    photo: 'team-varun',
+    bio: 'Applied Math and CS student into robotics and vision, from synthetic training video to drone mapping.',
+  },
+];
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((part) => part[0])
+    .join('');
+---
+
+<div class="team">
+  {
+    members.map((m, i) => (
+      <article class="member card" data-reveal style={`--i: ${i}; --hue: ${[228, 18, 160, 280][i]}`}>
+        {m.photo ? (
+          <img class="avatar" src={asset(`media/img/${m.photo}.jpg`)} alt={m.name} loading="lazy" />
+        ) : (
+          <span class="avatar" aria-hidden="true">{initials(m.name)}</span>
+        )}
+        <h3>{m.name}</h3>
+        <p class="bio">{m.bio}</p>
+      </article>
+    ))
+  }
+</div>
+
+<style>
+  .team {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 900px) {
+    .team {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .member {
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    .member {
+      padding: 1.2rem 0.9rem;
+    }
+  }
+
+  @media (max-width: 379px) {
+    .team {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 6.5rem;
+    max-width: 100%;
+    aspect-ratio: 1;
+    margin: 0 auto 0.9rem;
+    object-fit: cover;
+    border-radius: 50%;
+    background: linear-gradient(135deg, hsl(var(--hue) 70% 58%), hsl(calc(var(--hue) + 40) 70% 45%));
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.15rem;
+  }
+
+  .bio {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+</style>

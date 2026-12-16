@@ -1,0 +1,97 @@
+---
+interface Step {
+  title: string;
+  body: string;
+  tag?: string;
+}
+
+const { steps } = Astro.props as { steps: Step[] };
+---
+
+<ol class="steps-timeline">
+  <span class="rail" aria-hidden="true"><span class="fill"></span></span>
+  {
+    steps.map((step, i) => (
+      <li data-reveal>
+        <span class="num">{String(i + 1).padStart(2, '0')}</span>
+        <div>
+          <h4>
+            {step.title} {step.tag && <span class="tag">{step.tag}</span>}
+          </h4>
+          <p set:html={step.body} />
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .steps-timeline {
+    position: relative;
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0;
+  }
+
+  .rail {
+    position: absolute;
+    left: 1.2rem;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: top;
+    transform: scaleY(var(--p, 0));
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    gap: 1.1rem;
+    margin: 0 0 1.4rem;
+  }
+
+  .num {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+
+  h4 {
+    margin: 0.45rem 0 0.3rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.steps-timeline').forEach((list) => {
+    const fill = list.querySelector<HTMLElement>('.fill')!;
+    const update = () => {
+      const rect = list.getBoundingClientRect();
+      const p = (innerHeight * 0.6 - rect.top) / rect.height;
+      fill.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
+    };
+    addEventListener('scroll', update, { passive: true });
+    update();
+  });
+</script>

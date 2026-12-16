@@ -1,0 +1,474 @@
+---
+import { catHead } from '../data/cat';
+
+type Point = [number, number];
+// Cat outline coordinates to board coordinates.
+const place = ([x, y]: Point): Point => [500 + (x - 306) * 0.9, 58 + (y - 188) * 0.9];
+
+// Turns a path made of M, L and C commands into points about 8 units apart.
+const sample = (d: string) => {
+  const points: Point[] = [];
+  for (const [, command, args] of d.matchAll(/([MLC])([^MLC]+)/g)) {
+    const n = args.trim().split(/[ ,]+/).map(Number);
+    const to: Point[] = [];
+    for (let i = 0; i < n.length; i += 2) to.push(place([n[i], n[i + 1]]));
+    const from = points[points.length - 1];
+    if (command === 'M') points.push(to[0]);
+    else {
+      const c = command === 'L' ? [from, from, to[0], to[0]] : [from, ...to];
+      const steps = Math.ceil(Math.hypot(c[3][0] - from[0], c[3][1] - from[1]) / 8);
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const w = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+        points.push([0, 1].map((axis) => w.reduce((sum, wi, j) => sum + wi * c[j][axis], 0)) as Point);
+      }
+    }
+  }
+  return points;
+};
+
+const radius = 17;
+const pitch = 26;
+const strokes = [catHead].map((d) => {
+  const line = sample(d);
+  const scrub: string[] = [];
+  let s = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (i) s += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+    for (let k = 0; k < 6; k++) {
+      if (i === line.length - 1 && k) break;
+      const f = k / 6;
+      const [x0, y0] = line[i];
+      const [x1, y1] = line[Math.min(i + 1, line.length - 1)];
+      const phase = ((s + Math.hypot(x1 - x0, y1 - y0) * f) / pitch) * Math.PI * 2;
+      const x = x0 + (x1 - x0) * f + radius * Math.cos(phase);
+      const y = y0 + (y1 - y0) * f + radius * Math.sin(phase);
+      scrub.push(`${scrub.length ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+  }
+  const ink = line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  return { ink, scrub: scrub.join(' ') };
+});
+import { asset } from '../lib/asset';
+import { media } from '../data/media';
+---
+
+<section class="hero" id="top">
+  <div class="wrap inner">
+    <p class="kicker" data-reveal>
+      <span>EECS C106A</span><span>Fall 2026</span><span>Team 43 · Itty Kittymatics</span><span>with Gradient Robotics</span>
+    </p>
+    <div class="title">
+      <h1 data-reveal style="--i: 1">
+        Itty<br /><em>Cleanimatics</em>
+      </h1>
+      <figure class="loop" aria-hidden="true">
+        <video data-autoplay src={asset(`media/video/${media.heroLoop}.mp4`)} poster={asset(`media/video/${media.heroLoop}.jpg`)} muted loop playsinline autoplay></video>
+        <figcaption><span class="dot"></span>Robot · 8×</figcaption>
+      </figure>
+    </div>
+    <p class="sub" data-reveal style="--i: 2">
+      A two-armed mobile robot that sees a line drawn on a table and scrubs it away, driving its base and arms
+      together as one body.
+    </p>
+    <div class="cta" data-reveal style="--i: 3">
+      <a class="button primary" href="#overview">Watch it wipe</a>
+      <a class="button" href="#pipeline">How it works</a>
+    </div>
+  </div>
+
+
+  <svg class="board" viewBox="0 0 1000 300" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <mask id="hero-wipe" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="300">
+        <rect width="1000" height="300" fill="white"></rect>
+        {strokes.map((st) => <path class="wipe-mask" d={st.scrub} fill="none" stroke="black" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />)}
+      </mask>
+    </defs>
+    <g mask="url(#hero-wipe)">
+      {strokes.map((st) => <path class="ink" d={st.ink} fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />)}
+    </g>
+    {strokes.map((st) => <path class="trace" d={st.scrub} fill="none" />)}
+    <g class="eraser">
+      <path class="felt" d="M0-46C15-34 27-10 26 14 25 36 14 46 0 41-14 46-25 36-26 14-27-10-15-34 0-46Z"></path>
+      <path class="body" d="M0-41C13-30 23-9 22 13 21 32 12 40 0 35-12 40-21 32-22 13-23-9-13-30 0-41Z"></path>
+      <path class="grip" d="M-3-31C-14-19-18-4-17 14-13 2-8-8 1-20 3-25 1-30-3-31Z"></path>
+      <path class="ridge" d="M-10 33C-13 14-8-1 0-4 8-1 13 14 10 33"></path>
+    </g>
+  </svg>
+
+  <a class="scroll-cue" href="#overview" aria-label="Scroll to the overview">
+    <span></span>
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: clamp(4.5rem, 13vh, 8rem);
+    overflow: hidden;
+    background:
+      radial-gradient(70% 60% at 85% 0%, rgba(var(--accent-rgb), 0.12), transparent 60%),
+      var(--bg);
+  }
+
+  /* The video shares the title's row at every width, shrinking with it. */
+  .title {
+    position: relative;
+  }
+
+  .loop {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    width: min(34%, 30rem);
+    margin: 0;
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(20, 20, 40, 0.5);
+    transform: rotate(2deg);
+    animation: float-in var(--dur-slow) var(--ease-spring) both 300ms;
+  }
+
+  .loop video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .loop figcaption {
+    position: absolute;
+    left: 0.8rem;
+    bottom: 0.7rem;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 99px;
+    background: rgba(10, 10, 12, 0.6);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #ff4d3d;
+    animation: blink 1.6s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes float-in {
+    from {
+      opacity: 0;
+      transform: rotate(6deg) translateY(2rem) scale(0.95);
+    }
+  }
+
+  .inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    margin: 0 0 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .kicker span + span::before {
+    content: '·';
+    margin-right: 1.2rem;
+    color: var(--accent);
+  }
+
+  h1 {
+    font-size: clamp(3.4rem, 11vw, 8.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    margin: 0 0 1.6rem;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .sub {
+    max-width: 34rem;
+    font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin-bottom: 2rem;
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.75rem 1.3rem;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    background: var(--surface);
+    transition:
+      transform var(--dur) var(--ease-spring),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .button:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    text-decoration: none;
+  }
+
+  .button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .board {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 7vh;
+    width: 100%;
+    height: 36vh;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .ink {
+    stroke: var(--ink);
+  }
+
+  .trace {
+    stroke: rgba(var(--accent-rgb), 0.45);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 5;
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+
+  .board.planning .trace {
+    opacity: 1;
+  }
+
+  .eraser {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .board.wiping .eraser {
+    opacity: 1;
+  }
+
+  .eraser .felt {
+    fill: #c9ccd2;
+    stroke: #8d929b;
+    stroke-width: 1.5;
+  }
+
+  .eraser .body {
+    fill: #1d3f96;
+  }
+
+  .eraser .grip {
+    fill: #8a9099;
+  }
+
+  .eraser .ridge {
+    fill: none;
+    stroke: #3a5cb8;
+    stroke-width: 2.5;
+  }
+
+  .scroll-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 1.4rem;
+    width: 1.4rem;
+    height: 2.2rem;
+    margin-left: -0.7rem;
+    border: 1.5px solid var(--muted);
+    border-radius: 99px;
+  }
+
+  .scroll-cue span {
+    position: absolute;
+    left: 50%;
+    top: 0.4rem;
+    width: 3px;
+    height: 0.45rem;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: cue 1.8s var(--ease-out) infinite;
+  }
+
+  @keyframes cue {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(0.8rem);
+      opacity: 0;
+    }
+  }
+
+  /* On a phone only the short first word leaves room, so the video sits beside and above it. */
+  @media (max-width: 600px) {
+    .loop {
+      top: auto;
+      bottom: 60%;
+      translate: none;
+      width: 52%;
+      border-radius: 0.7rem;
+    }
+
+    .loop figcaption {
+      left: 0.35rem;
+      bottom: 0.35rem;
+      gap: 0.3rem;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.55rem;
+    }
+
+    .kicker {
+      margin-bottom: 4.75rem;
+    }
+  }
+
+  /* The team starts its own line, so no line begins with a dot. */
+  @media (max-width: 720px) {
+    .kicker {
+      row-gap: 0;
+    }
+
+    .kicker span:nth-child(n + 3) {
+      flex-basis: 100%;
+    }
+
+    .kicker span + span:nth-child(n + 3)::before {
+      content: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .kicker span:last-child {
+      display: none;
+    }
+  }
+
+  /* On narrow windows the drawing takes the room left under the buttons, so it never runs into them. */
+  @media (max-width: 1024px) {
+    .hero {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 4.5rem;
+    }
+
+    .board {
+      position: static;
+      flex: 1 0 auto;
+      height: max(8rem, 24vh);
+      margin-top: 1rem;
+    }
+  }
+</style>
+
+<script>
+  const board = document.querySelector<SVGSVGElement>('.hero .board')!;
+  const eraser = board.querySelector<SVGGElement>('.eraser')!;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The line is drawn, then wiped.
+  const chain = (selector: string) => {
+    let total = 0;
+    const parts = [...board.querySelectorAll<SVGPathElement>(selector)].map((path) => {
+      const length = path.getTotalLength();
+      const part = { path, length, from: total };
+      total += length;
+      path.setAttribute('stroke-dasharray', `${length} ${length}`);
+      return part;
+    });
+    // Returns the point reached, `progress` of the way through all the strokes.
+    return (progress: number, hidden: boolean) => {
+      let head = { x: 0, y: 0 };
+      for (const { path, length, from } of parts) {
+        const done = Math.min(length, Math.max(0, total * progress - from));
+        // `hidden` strokes reveal as progress grows; the others cover up.
+        path.setAttribute('stroke-dashoffset', String(length - done));
+        // A round cap would otherwise leave a dot at the start of an untouched stroke.
+        path.style.visibility = hidden && done === 0 ? 'hidden' : '';
+        if (total * progress >= from) head = path.getPointAtLength(done);
+      }
+      return head;
+    };
+  };
+  const draw = chain('.ink');
+  const erase = chain('.wipe-mask');
+
+  const DRAW = 1800;
+  const PLAN = 700;
+  const WIPE = 17300;
+  const REST = 1400;
+  const CYCLE = DRAW + PLAN + WIPE + REST;
+  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  if (reduceMotion) {
+    draw(1, true);
+    erase(0, true);
+  } else {
+    let visible = true;
+    let start = performance.now();
+    new IntersectionObserver(([entry]) => {
+      const was = visible;
+      visible = entry.isIntersecting;
+      if (visible && !was) requestAnimationFrame(frame);
+    }).observe(board);
+
+    function frame(now: number) {
+      const t = (now - start) % CYCLE;
+      draw(ease(Math.min(1, t / DRAW)), true);
+      const wipe = Math.min(1, Math.max(0, (t - DRAW - PLAN) / WIPE));
+      const p = erase(wipe, true);
+      board.classList.toggle('planning', t > DRAW && t < DRAW + PLAN + WIPE);
+      board.classList.toggle('wiping', wipe > 0 && wipe < 1);
+      eraser.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      if (visible) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+</script>

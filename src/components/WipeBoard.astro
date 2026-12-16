@@ -1,0 +1,252 @@
+<div class="wipe-board" data-reveal>
+  <div class="head">
+    <ol class="steps" aria-label="Pipeline stage">
+      <li data-step="draw">Draw</li>
+      <li data-step="detect">Detect</li>
+      <li data-step="plan">Plan</li>
+      <li data-step="wipe">Wipe</li>
+    </ol>
+    <div class="readout" aria-live="polite">
+      <span><b data-out="coverage">–</b> erased</span>
+      <span><b data-out="length">–</b> path</span>
+    </div>
+  </div>
+
+  <div class="surface">
+    <div class="table" aria-hidden="true"></div>
+    <span class="keepout" aria-hidden="true">keep-out</span>
+    <canvas class="ink" aria-label="Whiteboard. Draw a line with your mouse or finger, then press Wipe."></canvas>
+    <canvas class="overlay" aria-hidden="true"></canvas>
+    <p class="prompt">Draw on the table</p>
+  </div>
+
+  <div class="controls">
+    <div class="presets">
+      <span>Try</span>
+      <button type="button" data-preset="vu">V-U</button>
+      <button type="button" data-preset="loop">Loop</button>
+      <button type="button" data-preset="zigzag">Zigzag</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="ghost" data-action="clear">Clear</button>
+      <button type="button" class="primary" data-action="wipe" disabled>Wipe it</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .wipe-board {
+    max-width: 58rem;
+    margin-inline: auto !important;
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    padding: 1rem;
+    margin: 2rem 0;
+  }
+
+  .head,
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .head {
+    margin-bottom: 0.9rem;
+  }
+
+  .controls {
+    margin-top: 0.9rem;
+  }
+
+  .steps {
+    display: flex;
+    gap: 0.35rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: step;
+  }
+
+  .steps li {
+    counter-increment: step;
+    margin: 0;
+    padding: 0.3rem 0.7rem;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .steps li::before {
+    content: counter(step) ' ';
+    font-family: var(--font-mono);
+    opacity: 0.6;
+  }
+
+  .steps li.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .steps li.done {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .readout {
+    display: flex;
+    gap: 1.2rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .readout b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .surface {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 0.8rem;
+    overflow: hidden;
+    background:
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 2rem 2rem,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 2rem 2rem,
+      var(--bg);
+    touch-action: none;
+  }
+
+  .table {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 6%;
+    bottom: 30%;
+    border-radius: 0.4rem;
+    background: #fdfdfb;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 0 0 1.1rem color-mix(in srgb, var(--warn) 7%, transparent),
+      0 18px 30px -18px rgba(0, 0, 0, 0.35);
+  }
+
+  :global([data-theme='dark']) .table {
+    background: #1c1e25;
+  }
+
+  .keepout {
+    position: absolute;
+    left: 8%;
+    top: calc(70% + 0.25rem);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--warn) 70%, var(--muted));
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ink {
+    cursor: crosshair;
+  }
+
+  .overlay {
+    pointer-events: none;
+  }
+
+  .prompt {
+    position: absolute;
+    left: 50%;
+    top: 34%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    pointer-events: none;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    color: var(--muted);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .prompt.gone {
+    opacity: 0;
+  }
+
+  .presets {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  button {
+    font: inherit;
+    font-size: 0.82rem;
+    border-radius: 99px;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      transform var(--dur) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: var(--accent-soft);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .primary:hover:not(:disabled) {
+    background: var(--accent);
+    box-shadow: 0 8px 20px -10px rgba(var(--accent-rgb), 0.9);
+  }
+</style>
+
+<script>
+  import { mountWipeBoard } from '../scripts/wipeboard';
+
+  document.querySelectorAll<HTMLElement>('.wipe-board').forEach(mountWipeBoard);
+</script>

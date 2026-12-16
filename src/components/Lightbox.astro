@@ -1,0 +1,97 @@
+<dialog class="lightbox" aria-label="Media viewer">
+  <div class="content"></div>
+  <p class="caption"></p>
+  <button type="button" class="close" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </button>
+</dialog>
+
+<style>
+  .lightbox {
+    width: min(100vw - 2rem, 80rem);
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .lightbox::backdrop {
+    background: rgba(6, 6, 8, 0.86);
+    backdrop-filter: blur(6px);
+  }
+
+  .lightbox[open] {
+    animation: pop var(--dur) var(--ease-spring);
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.94) translateY(1rem);
+    }
+  }
+
+  .content :global(video),
+  .content :global(img) {
+    display: block;
+    margin-inline: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 7rem);
+    border-radius: 0.75rem;
+    background: #000;
+  }
+
+  .caption {
+    color: #c9c9cf;
+    text-align: center;
+    font-size: 0.9rem;
+    margin: 0.9rem auto 0;
+    max-width: 50rem;
+  }
+
+  .close {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(20, 20, 24, 0.7);
+    cursor: pointer;
+  }
+
+  .close svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke: #fff;
+    stroke-width: 1.8;
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.lightbox')!;
+  const content = dialog.querySelector<HTMLElement>('.content')!;
+  const caption = dialog.querySelector<HTMLElement>('.caption')!;
+
+  document.addEventListener('click', (event) => {
+    const trigger = (event.target as Element).closest<HTMLElement>('[data-lightbox]');
+    if (!trigger) return;
+    const src = trigger.dataset.lightbox!;
+    const media =
+      trigger.dataset.kind === 'image'
+        ? Object.assign(document.createElement('img'), { src, alt: trigger.dataset.caption ?? '' })
+        : Object.assign(document.createElement('video'), { src, controls: true, autoplay: true, playsInline: true });
+    content.replaceChildren(media);
+    caption.textContent = trigger.dataset.caption ?? '';
+    dialog.showModal();
+  });
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog || (event.target as Element).closest('.close')) dialog.close();
+  });
+  dialog.addEventListener('close', () => content.replaceChildren());
+</script>

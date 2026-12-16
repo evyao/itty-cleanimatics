@@ -1,0 +1,275 @@
+---
+import { catHead } from '../data/cat';
+
+// Top row follows the report rubric so graders can find things; the second row names the sections in that part.
+const groups: [string, [string, string][]][] = [
+  ['Introduction', [['overview', 'Overview']]],
+  ['Team', [['team', 'Team']]],
+  ['Design', [['design', 'Criteria and choices']]],
+  ['Implementation', [['robot', 'Robot'], ['pipeline', 'System'], ['wbik', 'Whole-body IK'], ['sensing', 'Table sensing'], ['drift', 'Drift'], ['correction', 'Correction']]],
+  ['Results', [['cleaning', 'Stroke-tracked cleaning'], ['arms', 'Both arms']]],
+  ['Conclusion', [['next', 'Next steps'], ['conclusion', 'Against criteria']]],
+  ['Materials', [['materials', 'Materials']]],
+];
+---
+
+<header class="nav">
+  <div class="bar">
+    <a class="brand" href="#top">
+      <svg class="mark" viewBox="65 165 483 290" aria-hidden="true">
+        <path d={catHead}></path>
+      </svg>
+      Itty Cleanimatics
+    </a>
+    <nav class="top" aria-label="Report parts">
+      <ul>
+        {
+          groups.map(([name, items]) => (
+            <li>
+              <a href={`#${items[0][0]}`} data-group={name}>
+                {name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <button class="theme" type="button" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 7a5 5 0 0 0 0 10z"></path></svg>
+    </button>
+  </div>
+  <nav class="sub" aria-label="Sections">
+    {
+      groups.map(([name, items]) => (
+        <ul data-of={name} data-single={items.length === 1 ? '' : undefined} hidden>
+          {items.map(([id, label]) => (
+            <li>
+              <a href={`#${id}`} data-section={id}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+  </nav>
+  <div class="progress" aria-hidden="true"><span></span></div>
+</header>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    transform: translateY(-100%);
+    transition: transform var(--dur) var(--ease-spring);
+  }
+
+  .nav.shown {
+    transform: none;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 3.25rem;
+    padding-inline: var(--gutter);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    white-space: nowrap;
+  }
+
+  .mark {
+    width: 2.1rem;
+    height: 1.26rem;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 30;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sub {
+    padding-inline: var(--gutter);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sub:not(:has(ul:not([hidden]):not([data-single]))) {
+    display: none;
+  }
+
+  .sub ul {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.15rem;
+    list-style: none;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 0.2rem 0;
+  }
+
+  .sub ul[hidden] {
+    display: none;
+  }
+
+  .sub a {
+    font-size: 0.78rem;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .top {
+    margin-left: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .top ul {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav li {
+    margin: 0;
+  }
+
+  nav a {
+    position: relative;
+    display: block;
+    padding: 0.35rem 0.65rem;
+    border-radius: 99px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+
+  nav a:hover {
+    color: var(--ink);
+  }
+
+  nav a.on {
+    color: var(--ink);
+    background: var(--accent-soft);
+  }
+
+  .theme {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform var(--dur) var(--ease-spring);
+  }
+
+  .theme:hover {
+    transform: rotate(180deg);
+  }
+
+  .theme svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+
+  .theme path {
+    fill: currentColor;
+  }
+
+  .progress {
+    height: 2px;
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+
+  @media (max-width: 900px) {
+    .brand {
+      display: none;
+    }
+
+    .top {
+      margin-left: 0;
+      flex: 1;
+    }
+
+    /* Large headings showed through the second row on a phone. */
+    .sub {
+      background: var(--bg);
+    }
+
+    .sub ul {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('.nav')!;
+  const bar = nav.querySelector<HTMLElement>('.progress')!;
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-section]')];
+  const parts = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-group]')];
+  const rows = [...nav.querySelectorAll<HTMLElement>('.sub ul')];
+  const sections = links.map((a) => document.getElementById(a.dataset.section!)).filter(Boolean) as HTMLElement[];
+
+  const mark = (a: HTMLAnchorElement, on: boolean) => {
+    if (on && !a.classList.contains('on')) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    a.classList.toggle('on', on);
+  };
+
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.setProperty('--p', String(scrollY / Math.max(1, max)));
+    nav.classList.toggle('shown', scrollY > innerHeight * 0.6);
+    let current = '';
+    for (const section of sections) if (section.getBoundingClientRect().top < innerHeight * 0.35) current = section.id;
+    const group = links.find((a) => a.dataset.section === current)?.closest('ul')?.dataset.of;
+    for (const row of rows) row.hidden = row.dataset.of !== group;
+    for (const a of parts) mark(a, a.dataset.group === group);
+    for (const a of links) mark(a, a.dataset.section === current);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  nav.querySelector('.theme')!.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {}
+  });
+</script>

@@ -1,0 +1,114 @@
+<div class="reach-demo" data-reveal>
+  <p class="who" data-who aria-live="polite">Running pre-planned trajectory</p>
+  <div class="panes">
+    <figure data-mode="whole">
+      <figcaption><strong>Whole body</strong><span class="status" data-status>Base parked</span></figcaption>
+      <canvas aria-label="Side view with the base free to move. Drag or click to set the hand target."></canvas>
+    </figure>
+    <figure data-mode="locked">
+      <figcaption><strong>Base locked</strong><span class="status" data-status>Base parked</span></figcaption>
+      <canvas aria-label="Side view with the base fixed. Drag or click to set the hand target."></canvas>
+    </figure>
+  </div>
+  <p class="foot">Click or drag in either view; both get the same target. The plan returns 5 s after you let go. This is a simplified side view, and driving under the table edge was not run on the robot.</p>
+</div>
+
+<style>
+  .reach-demo {
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    padding: 1rem;
+    margin: 2rem 0;
+  }
+
+  .who {
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto 0.9rem;
+    padding: 0.4rem 1.1rem;
+    border-radius: 99px;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .who.you {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .panes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .panes {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .status {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .status.warn {
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    color: var(--warn);
+  }
+
+  .status.moving {
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+    color: var(--ok);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 4;
+    border-radius: 0.8rem;
+    background: var(--bg);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  canvas.dragging {
+    cursor: grabbing;
+  }
+
+  .foot {
+    margin: 0.8rem 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+</style>
+
+<script>
+  import { mountReachDemo } from '../scripts/reach';
+
+  document.querySelectorAll<HTMLElement>('.reach-demo').forEach(mountReachDemo);
+</script>

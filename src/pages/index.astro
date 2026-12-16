@@ -1,0 +1,629 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/Hero.astro';
+import RobotShowcase from '../components/RobotShowcase.astro';
+import Media from '../components/Media.astro';
+import Lightbox from '../components/Lightbox.astro';
+import ReachDemo from '../components/ReachDemo.astro';
+import SystemDiagram from '../components/SystemDiagram.astro';
+import Steps from '../components/Steps.astro';
+import Team from '../components/Team.astro';
+import Icon from '../components/Icon.astro';
+import Chapters from '../components/Chapters.astro';
+import Footer from '../components/Footer.astro';
+import { media } from '../data/media';
+import { asset } from '../lib/asset';
+
+const runSteps = [
+  { title: 'Power on and set up', body: 'The lift rises to 0.422 m and the base’s odometry origin is wherever the robot stands. Someone draws a line on the white mat, which has an AprilTag in each corner. The robot starts about 1 m back, square to the table.' },
+  { title: 'Tag check', tag: 'nothing moves', body: 'The head camera must see and outline all four tags before anything is allowed to move.' },
+  { title: 'GO: position the lift', body: '<code>robot_run.sh</code> signs the code, runs the preflight and warns if the CPU is busy. On the operator’s GO, the lift moves to its working height at 0.025 m/s, then brakes.' },
+  { title: 'Look 1 and approach', body: 'Sense the table: tags to base frame, then odometry frame. The base drives straight in at 0.05 m/s, hand held back so it doesn’t hide the mat, until its front is 0.40 m from the edge.' },
+  { title: 'Look 2 and plan', body: 'From the standoff the camera looks again. The four tags rectify the image onto the mat, the line is extracted, and the plan is drawn over the photo on the run panel for the operator to check.' },
+  { title: 'GO: scrub', body: 'The wrist pitches the eraser to 50° and presses it 30 mm past first touch. Circles of 5.1 cm radius advance 2.2 cm per turn along the line while the base slides beside it, up to 0.5 m. The camera keeps correcting odometry drift throughout.' },
+  { title: 'Return and verify', body: 'Lift off 8 cm, back away to the very first start pose and look again. <code>verify_clean.py</code> registers the new image by the tags and reports the percentage of the line cleared.' },
+];
+---
+
+<Base>
+  <Nav />
+  <main>
+    <Hero />
+
+    <section class="section" id="overview">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Introduction</p>
+        <h2 data-reveal>Overview</h2>
+        <Chapters
+          title="A full run-through"
+          note="A teammate draws a line; the robot drives up and wipes it off, moving base and arm together."
+          video={media.demo}
+          speed={6}
+          length={216}
+          chapters={[
+            { at: 0, title: 'Draw' },
+            { at: 43, title: 'Approach the table' },
+            { at: 114, title: 'Wipe' },
+          ]}
+        />
+        <div class="grid-3 three">
+          <div class="card" data-reveal style="--i: 0"><Icon name="target" /><h3>Goal</h3><p>One controller that moves the base and both arms together.</p></div>
+          <div class="card" data-reveal style="--i: 1"><Icon name="bulb" /><h3>Motivation</h3><p>Reach surfaces bigger than an arm: tables, counters, whiteboards.</p></div>
+          <div class="card" data-reveal style="--i: 2"><Icon name="wipe" /><h3>Task</h3><p>Wipe a table while driving, then wipe only what is drawn.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="team">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Team</p>
+        <h2 data-reveal>Introducing the team, Itty Kittymatics</h2>
+        <p class="lede" data-reveal>The name is an homage to <em>inverse kinematics</em>.</p>
+        <Team />
+        <p class="thanks" data-reveal>With thanks to Gradient Robotics for the robot and grippers, Zi Wang for the initial IK stack, and the EECS 106A course staff.</p>
+      </div>
+    </section>
+
+    <section class="section" id="design">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Design</p>
+        <h2 data-reveal>Design criteria and choices</h2>
+        <p class="lede" data-reveal>Our minimum product: a robot that senses a table and wipes it while driving. It had to do three things.</p>
+        <div class="mvp">
+          <div data-reveal style="--i: 0">
+            <Media kind="image" slug="pipeline-106a-2" ratio="16 / 10" />
+            <h3>1. Sense the table</h3>
+            <p><strong>AprilTags on the mat</strong>, found by the head camera.</p>
+            <p>Cheap and reliable, but the table needs tags.</p>
+          </div>
+          <div data-reveal style="--i: 1">
+            <Media slug="real-3row-wipe-external-6x" full="real-3row-wipe-external" badge="Robot · 6×" ratio="16 / 10" />
+            <h3>2. Wipe while driving</h3>
+            <p><strong>Whole-body IK:</strong> one solver for base and arms.</p>
+            <p>A table is wider than an arm’s reach. Stopping to re-park is slower; the price is tuning.</p>
+          </div>
+          <div data-reveal style="--i: 2">
+            <Media slug="real-odometry-correction-push-cut" badge="Robot" ratio="16 / 10" />
+            <h3>3. Not hit the table</h3>
+            <p><strong>Camera correction</strong> of wheel odometry.</p>
+            <p>Uses the sensor we already had, instead of motion capture. Needs the tags in view.</p>
+          </div>
+        </div>
+        <p class="prose" data-reveal><strong>Robustness:</strong> bad tag sightings are rejected. <strong>Safety:</strong> the lift is braked, the base is capped at 0.15 m/s and late commands stop the robot. <strong>Efficiency:</strong> a simulated lap takes 357 s against 451 s for stopping to wipe.</p>
+      </div>
+    </section>
+
+    <RobotShowcase />
+
+    <section class="section" id="pipeline">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Implementation</p>
+        <h2 data-reveal>System pipeline</h2>
+        <div class="grid-3 stages">
+          <div data-reveal style="--i: 0">
+            <Media kind="image" slug="pipeline-106a-2" caption="Four AprilTags locate the mat." ratio="960 / 660" />
+            <h3>Sensing</h3>
+            <ul><li>Camera finds table and ink</li><li>Encoders and odometry give pose</li><li>Camera corrects drift</li></ul>
+          </div>
+          <div data-reveal style="--i: 1">
+            <Media kind="image" slug="pipeline-106a-9" caption="The planned scrub path for 106A." ratio="960 / 660" />
+            <h3>Planning</h3>
+            <ul><li>Timed hand path along the ink</li><li>One QP for base and arms</li><li>Base path is a soft cost</li></ul>
+          </div>
+          <div data-reveal style="--i: 2">
+            <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="The robot erasing 106A." badge="Robot · 6×" ratio="960 / 660" />
+            <h3>Actuation</h3>
+            <ul><li>Joint and base commands, 100 Hz</li><li>Solver fault: arms hold still</li><li>Operator GO and E-stop</li></ul>
+          </div>
+        </div>
+        <details class="more">
+          <summary>Software architecture<span>Flowchart of nodes and data</span></summary>
+          <SystemDiagram />
+        </details>
+        <details class="more">
+          <summary>Step-by-step run-through<span>Power-on to verification</span></summary>
+          <Steps steps={runSteps} />
+        </details>
+        <details class="more">
+          <summary>Operating setup<span>Compute, camera, table, mat and safety</span></summary>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <tbody>
+                <tr><th>Robot</th><td>Hexfellow Maver X4: omnidirectional base, vertical lift, two 7-DOF arms, head camera. Lent by Gradient Robotics.</td></tr>
+                <tr><th>Grippers</th><td>Gradient’s UMI grippers 003L / 003R (two servos and fingertip load cells each). The original GP80s were removed on 1 Dec.</td></tr>
+                <tr><th>Camera</th><td>Stereolabs ZED 2i, left image at 1920×1080 over USB, pitched about 41° down.</td></tr>
+                <tr><th>Compute</th><td>Team desktop (Ryzen 9 PRO 8945HS, no NVIDIA GPU), wired Ethernet to the robot.</td></tr>
+                <tr><th>Safety</th><td>Physical E-stop on the base, one person on it for every run.</td></tr>
+                <tr><th>Mat</th><td>White writable mat, 62 × 43 cm, four 10 cm AprilTag 36h11 tags in its corners.</td></tr>
+                <tr><th>Table</th><td>Adjustable table, set and taped to 0.722 m.</td></tr>
+                <tr><th>Eraser</th><td>Whiteboard eraser taped into the right gripper; 11.5 × 6 cm pad.</td></tr>
+                <tr><th>Calibration</th><td>Printed ChArUco board (7×5, 33.5 mm squares) and one AprilTag on the floor.</td></tr>
+                <tr><th>Built</th><td>No custom mechanical parts in the final demo. Printed tags and boards; a 3D-printed tube for the pick.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="wbik">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Implementation</p>
+        <h2 data-reveal>Whole-body inverse kinematics</h2>
+        <p class="lede" data-reveal>We extended a fixed-base arm solver so the base and both arms are solved together: 17 variables at 100 Hz.</p>
+        <ol class="flow" data-reveal>
+          <li><strong>We were given</strong> an arm solver with the base fixed.</li>
+          <li><strong>We added</strong> the base to the same QP, with its pose from odometry.</li>
+          <li><strong>We optimised</strong> for a parked base until the arms would over-reach, and an elbow held down.</li>
+          <li><strong>Result</strong> both hands stay on target while the robot drives.</li>
+        </ol>
+        <div class="compare" data-reveal>
+          <div><p class="tag">Before</p><Media slug={media.fixedBaseDrag} caption="The base is fixed." badge="Sim" /></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="after"><p class="tag">After</p><Media slug={media.wholeBodyDrag} caption="The base moves with the hands." badge="Sim" /></div>
+        </div>
+        <h3 data-reveal>When is the base allowed to move?</h3>
+        <p class="prose" data-reveal>Parked, the base carries a very high cost in the QP (weight 6000). Once engaged, that weight drops to about 4.5 and the base follows at up to 0.3 m/s. It engages when any of these is true:</p>
+        <ul class="criteria" data-reveal>
+          <li>Both hands have moved more than 7 cm together (releases below 3 cm)</li>
+          <li>Their shared turn is more than about 14°</li>
+          <li>An arm is far from its preferred posture, near a singularity or a joint limit</li>
+        </ul>
+        <h3 data-reveal>Before and after, wiping a table</h3>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th></th><th>Base locked (before)</th><th>Whole-body (after)</th></tr></thead>
+            <tbody>
+              <tr><th>Reach</th><td>Arm’s length</td><td><strong>Anywhere it can drive</strong></td></tr>
+              <tr><th>Arms</th><td>Solved from a standing base</td><td><strong>Both solved with the base</strong></td></tr>
+              <tr><th>Table covered</th><td>6.6% (one spot)</td><td><strong>98.5%</strong></td></tr>
+              <tr><th>Full lap</th><td>not completed</td><td><strong>357 s</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" data-reveal>Simulation, one run each, on a 0.5 × 2.0 m table.</p>
+        <h3 data-reveal>Try it for yourself</h3>
+        <ReachDemo />
+        <h3 data-reveal>Testing it: wiping around a table</h3>
+          <Media slug={media.simLap} caption="Full lap in simulation: 98.5% coverage, no faults." badge="Sim · 10×" />
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th>Simulation test</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Linked hands, 1 m forward / 1 m sideways / 90° turn</td><td>Peak 4.6 / 5.3 / 9.8 mm, final under 1 mm, no faults</td></tr>
+              <tr><td>Moving circle beyond reach</td><td>7.4 mm peak, 2.6 mm RMS (58 / 23 mm without the base reference)</td></tr>
+              <tr><td>Arm rest pose on the lap</td><td>Right elbow held down instead of swinging up to horizontal</td></tr>
+              <tr><td>Full lap, hand error</td><td>1.8 mm RMS</td></tr>
+              <tr><td>Full lap with keep-out</td><td>99.6% coverage, base never closer than 53 mm to the table</td></tr>
+              <tr><td>Sensed table (rendered camera)</td><td>Pose error 10–17 mm, under 0.6°; height 3–5 mm</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sensing">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Implementation</p>
+        <h2 data-reveal>Table sensing</h2>
+        <div class="grid-2">
+          <Media kind="image" slug="slide-aruco-tags-detected" caption="Four tags found around 106A." ratio="16 / 9" badge="Head camera" />
+          <figure class="pose" data-reveal>
+            <svg viewBox="0 0 320 180" role="img" aria-label="Sensed table: 1.10 m ahead, 5 cm left, turned 0.7 degrees, 0.72 m high">
+              <g transform="translate(150 52) rotate(-3)"><rect x="-70" y="-40" width="140" height="80" class="mat" /></g>
+              <rect x="135" y="140" width="60" height="30" class="bot" />
+              <path d="M165 140V54H150" class="dim" />
+              <text x="172" y="100">Δx 1.10 m</text>
+              <text x="150" y="46" text-anchor="middle">Δy 0.05 m left</text>
+              <text x="228" y="44">turned 0.7°</text>
+              <text x="228" y="62">height 0.72 m</text>
+              <text x="165" y="159" text-anchor="middle">robot</text>
+            </svg>
+          </figure>
+        </div>
+        <h3 data-reveal>Camera intrinsics</h3>
+        <div class="grid-2">
+          <Media kind="image" slug="calib-charuco" caption="Calibrating with a ChArUco board." ratio="16 / 9" />
+          <div data-reveal>
+            <div class="table-scroll">
+              <table>
+                <tbody>
+                  <tr><th>f<sub>x</sub> = f<sub>y</sub></th><td>1076.1 px</td></tr>
+                  <tr><th>c<sub>x</sub>, c<sub>y</sub></th><td>946.5, 575.7 px</td></tr>
+                  <tr><th>k<sub>1</sub>, k<sub>2</sub>, k<sub>3</sub></th><td>−0.109, 0.138, −0.075</td></tr>
+                  <tr><th>Views</th><td>44 at 1920 × 1080</td></tr>
+                  <tr><th>Reprojection error</th><td><strong>0.28 px RMS</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="drift">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Implementation</p>
+        <h2 data-reveal>Initial roadblock: base rotation and drift</h2>
+        <p class="lede" data-reveal>Wiping forces turned the base. The wheels did not move, so odometry reported no error and the robot hit the table.</p>
+        <div class="feature">
+          <Media kind="image" slug="drift-angle" caption="The table’s angle in view, before and after one wipe pass." ratio="1600 / 631" />
+        </div>
+        <div class="feature">
+          <Media slug={media.turningFail} caption="Head camera: the base turns while wiping." badge="Robot · failure" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="correction">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Implementation</p>
+        <h2 data-reveal>Odometry correction</h2>
+        <p class="lede" data-reveal>The table never moves. If its tags shift in the odometry frame, it is the odometry that drifted.</p>
+        <ol class="flow" data-reveal>
+          <li><strong>Reference</strong> Average the first 5 table sightings.</li>
+          <li><strong>Compare</strong> Each later sighting is placed with the odometry from the image’s own timestamp.</li>
+          <li><strong>Filter</strong> Reject fewer than 2 tags, fit error over 3 cm, or a jump over 10 cm or 5°.</li>
+          <li><strong>Apply</strong> Smooth over 2 s, at most 1 cm/s and 1°/s, and give the IK the corrected pose.</li>
+        </ol>
+        <div class="equation" data-reveal>
+          <span>C = T<sub>ref</sub> · T<sub>seen</sub><sup>−1</sup></span>
+          <span>pose<sub>IK</sub> = C · T<sub>odom</sub></span>
+        </div>
+        <div class="feature">
+          <Media slug="real-3row-wipe-external-6x" full="real-3row-wipe-external" caption="With correction on: a full sweep of three rows of circles." badge="Robot · 6×" />
+        </div>
+        <div class="feature">
+          <Media slug="real-odometry-correction-push-cut" caption="We turn the base by hand; the robot corrects." badge="Robot" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cleaning">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Results · stretch goal</p>
+        <h2 data-reveal>Stroke-tracked cleaning</h2>
+        <p class="lede" data-reveal>People rarely fill the whole board, so a fixed path wastes effort. We wipe only where the marks are.</p>
+        <div class="grid-2">
+          <Media kind="image" slug="pipeline-106a-9" caption="106A found, with the planned path." ratio="16 / 9" contain />
+          <Media slug="real-106a-clean-8x-head-camera" caption="Head camera: erasing it." badge="Robot · 8×" ratio="16 / 9" contain />
+        </div>
+        <h3 data-reveal>How the robot finds the line</h3>
+        <div class="nine">
+          <Media kind="image" slug="line-1-camera" caption="1. Camera image" ratio="16 / 9" contain />
+          <Media kind="image" slug="line-2-rectified" caption="2. Perspective rectification" ratio="16 / 9" contain />
+          <Media kind="image" slug="line-3-filtered" caption="3. Line filtering by local contrast" ratio="16 / 9" contain />
+          <Media kind="image" slug="line-4-plan" caption="4. Extend the ends, plan circles" ratio="16 / 9" contain />
+        </div>
+        <h3 data-reveal>Then loops and separate strokes</h3>
+        <div class="nine">
+          <Media kind="image" slug="pipeline-106a-6" caption="Thin to a skeleton" ratio="960 / 660" />
+          <Media kind="image" slug="pipeline-106a-7" caption="Split strokes and loops" ratio="960 / 660" />
+          <Media kind="image" slug="pipeline-106a-8" caption="Join into one path" ratio="960 / 660" />
+        </div>
+        <p class="note" data-reveal>The joined path is the one the robot ran on 10 Dec. A closed loop is entered and then overlapped; between strokes and letters the eraser stays down.</p>
+        <h3 data-reveal>The whole pipeline on the robot</h3>
+        <div class="feature">
+          <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="Sense, plan, approach, scrub and return. Open for the full run." badge="Robot · 6×" />
+        </div>
+        <div class="feature">
+          <Media kind="image" slug="coverage-106a" caption="Before and after, compared from head-camera video: 98% of the marked area cleared." ratio="3299 / 708" />
+        </div>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th>Robot test (single runs)</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>106A, 10 Dec</td><td>98% of the marked area cleared</td></tr>
+              <tr><td>Line trace, 9 Dec, 30 mm press</td><td>100% of the line cleared</td></tr>
+              <tr><td>Line trace, 15 mm press</td><td>26% cleared</td></tr>
+              <tr><td>Tag sensing on the mat</td><td>All four tags in 92–97 of 97 frames</td></tr>
+              <tr><td>Drift correction</td><td>0.2 mm ripple at rest; corrections up to 20 mm</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="arms">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Results · post-demo stretch goal</p>
+        <h2 data-reveal>Using both arms</h2>
+        <p class="lede" data-reveal>What if something is in the way? One arm should clear it without stopping the wipe.</p>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th>106A run on the robot</th><th>Left arm</th><th>Right arm</th></tr></thead>
+            <tbody>
+              <tr><th>Hand error (RMS)</th><td>4.4 mm</td><td>4.8 mm</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" data-reveal>As estimated by the robot’s joint encoders and odometry.</p>
+        <h3 data-reveal>In simulation: clear, wipe, put back</h3>
+        <div class="feature">
+          <Media slug="sim-pick-while-wiping" caption="Simulation: the left arm lifts a block out of the path and holds it while the right arm wipes underneath, then puts it back." badge="Sim · 4×" />
+        </div>
+        <h3 data-reveal>On the real robot: the pickup</h3>
+        <div class="portrait">
+          <Media slug="real-left-pickup-2x-sdr" caption="Real robot: the left arm lifts the block off the drawn line while the right arm holds the eraser still." badge="Robot · 2×" ratio="3 / 4" />
+        </div>
+        <p class="prose" data-reveal>We integrated the custom grippers’ driver into our system, but a gripper was faulty and the camera’s 3D pose estimate, without depth, was not good enough. In the time we had, the left arm picks up one cylinder while the right arm holds still.</p>
+      </div>
+    </section>
+
+    <section class="section" id="next">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Conclusion</p>
+        <h2 data-reveal>Next steps</h2>
+        <ol class="stairs">
+          <li>Pick up a block during cleaning, on the robot</li>
+          <li>Sense table height from the tags, accurately enough to wipe</li>
+          <li>Go around corners and wipe more edges</li>
+          <li>Control erasing force; the joints have no force sensors</li>
+          <li>Skip clean spots and finish early</li>
+          <li>Turn the table keep-out on for the robot</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="conclusion">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Conclusion</p>
+        <h2 data-reveal>Results against our criteria</h2>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th>Minimum product</th><th>Met?</th><th>On the robot</th></tr></thead>
+            <tbody>
+              <tr><th>Sense the table</th><td><strong>Yes</strong></td><td>Position and heading from tags; height was taped</td></tr>
+              <tr><th>Wipe while driving</th><td><strong>Yes</strong></td><td>Three rows of circles; full table lap in simulation only</td></tr>
+              <tr><th>Not hit the table</th><td><strong>Yes</strong></td><td>Planned standoff, drift correction and an E-stop</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 data-reveal>Beyond the minimum</h3>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <tbody>
+              <tr><th>Stroke-tracked cleaning</th><td>Done on the robot: 98% of the 106A marks cleared</td></tr>
+              <tr><th>Both arms</th><td>Clear, wipe and put back in simulation; pickup alone on the robot</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 data-reveal>Who did what</h3>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <tbody>
+              <tr><th>Bryan</th><td>Whole-body IK, simulated odometry, robot runtime, line-following pipeline</td></tr>
+              <tr><th>Eva</th><td>Table keep-out, camera calibration, odometry drift correction</td></tr>
+              <tr><th>Liam</th><td>Planning and benchmarks, gripper integration, left-arm pickup</td></tr>
+              <tr><th>Varun</th><td>Table and object sensing, simulated pickup while wiping</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid-2">
+          <div class="prose" data-reveal>
+            <h3 class="first">Difficulties</h3>
+            <ul><li>Grippers were swapped mid-project and malfunctioned</li><li>No GPU for the camera’s SDK</li><li>Base drift near the table</li><li>Control loop ran at 78–84 Hz, not 100</li><li>Glare on the tags; camera USB dropouts</li></ul>
+          </div>
+          <div class="prose" data-reveal>
+            <h3 class="first">Flaws and hacks</h3>
+            <ul><li>The IK models the original gripper; a hover calibration absorbs the difference</li><li>Table height is taped</li><li>Keep-out runs only in simulation</li><li>Robot results are single runs without motion capture</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="materials">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Additional materials</p>
+        <h2 data-reveal>Code, models and media</h2>
+        <div class="grid-3 links">
+          <a class="card link" data-reveal href="https://github.com/twistyyb/hexfellow-wbik-106" style="--i: 0">
+            <Icon name="code" /><h4>Code repository ↗</h4>
+            <p>Controller, perception, planners, simulation and run scripts. Public on GitHub.</p>
+          </a>
+          <a class="card link" data-reveal href="https://docs.google.com/presentation/d/1z2PT3bjJdDOdmPuJbSVc0Bh6Zk1jj1x3a4IalX9Q4zg/edit?usp=sharing" style="--i: 1">
+            <Icon name="slides" /><h4>Presentation slides ↗</h4>
+            <p>The showcase deck: sensing, planning, actuation, calibration and the feedback loop.</p>
+          </a>
+          <a class="card link" data-reveal href="https://drive.google.com/drive/folders/1opgIjwftCpxs_Tukste4caYI4H6f1bjI?usp=sharing" style="--i: 2">
+            <Icon name="video" /><h4>All videos ↗</h4>
+            <p>Full-length robot runs, simulation recordings and photos.</p>
+          </a>
+          <a class="card link" data-reveal href={asset('models/maver_x4.glb')} download style="--i: 0">
+            <Icon name="cube" /><h4>Robot model (GLB) ↓</h4>
+            <p>The Maver X4 used above, exported from our MuJoCo scene in a wiping pose.</p>
+          </a>
+          <a class="card link" data-reveal href="https://docs.hexfellow.com/hex-base/maver-x4_en/" style="--i: 0">
+            <Icon name="book" /><h4>Maver X4 documentation ↗</h4>
+            <p>Hexfellow’s pages for the omnidirectional base.</p>
+          </a>
+          <a class="card link" data-reveal href="https://www.stereolabs.com/products/zed-2" style="--i: 1">
+            <Icon name="camera" /><h4>ZED 2i camera ↗</h4>
+            <p>Stereolabs product page and datasheet.</p>
+          </a>
+          <a class="card link" data-reveal href="https://april.eecs.umich.edu/software/apriltag" style="--i: 2">
+            <Icon name="tag" /><h4>AprilTag ↗</h4>
+            <p>The 36h11 tag family used on the mat.</p>
+          </a>
+        </div>
+        <details class="more">
+          <summary>Key files</summary>
+        <div class="table-scroll" data-reveal>
+          <table class="files">
+            <thead><tr><th>File</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>control/whole_body_ik.py</code></td><td>Whole-body adapter: odometry in, base velocity and arm MIT commands out</td></tr>
+              <tr><td><code>robotics/control/ik_core.py</code></td><td>QP IK core: tasks, limits, keep-out rows, fault capture</td></tr>
+              <tr><td><code>control/table_tracking.py</code></td><td>Tag-based odometry drift correction</td></tr>
+              <tr><td><code>trajectory/</code></td><td>Time-parameterised hand trajectories with analytic derivatives</td></tr>
+              <tr><td><code>wiping/table_sensing.py</code></td><td>Tag detection and table pose fit</td></tr>
+              <tr><td><code>wiping/keepout.py</code>, <code>wiping/base_reference.py</code></td><td>Table keep-out and recommended base path (sim)</td></tr>
+              <tr><td><code>wiping/path.py</code>, <code>wiping/baselines.py</code></td><td>Wipe lap generator, coverage and the two baselines</td></tr>
+              <tr><td><code>scripts/dirt_map.py</code></td><td>Line extraction and cleared percentage</td></tr>
+              <tr><td><code>scripts/make_trace_plan.py</code></td><td>Line-trace plan: hand circles and base path</td></tr>
+              <tr><td><code>scripts/trace_line.sh</code>, <code>robot_run.sh</code></td><td>One-command demo run with GO gates</td></tr>
+              <tr><td><code>scripts/calibrate_zed.py</code>, <code>zed_floor_calibration.py</code></td><td>Camera intrinsics and extrinsics</td></tr>
+              <tr><td><code>robot_resources/urdf/maver_x4_gp80_zed_40deg.urdf</code></td><td>Robot model used by the controller</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </details>
+        <details class="more">
+          <summary>Reproduce the simulation results</summary>
+        <pre class="code" data-reveal><code>./scripts/setup_sim.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+.venv/bin/mjpython scripts/mac_interactive_ik.py --whole-body          # drag the hands; the base follows
+.venv/bin/python scripts/run_trajectory.py configs/trajectories/moving_circle.yaml
+.venv/bin/python scripts/wipe_benchmark.py                             # whole-body vs both baselines
+.venv/bin/mjpython scripts/mac_interactive_ik.py --whole-body --table --wipe --sense-table</code></pre>
+        </details>
+      </div>
+    </section>
+
+  </main>
+  <Footer />
+  <Lightbox />
+</Base>
+
+<script>
+  import '../scripts/page';
+</script>
+
+<style>
+
+
+  h3.first {
+    margin-top: 0;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table-scroll th[scope],
+  .table-scroll tbody th {
+    width: 7rem;
+    padding-top: 0.75rem;
+  }
+
+
+
+  .feature {
+    margin: 1.75rem 0 2.25rem;
+  }
+
+
+
+
+
+
+
+  .equation {
+    display: grid;
+    gap: 0.4rem;
+    margin: 1.4rem 0;
+    padding: 1.1rem 1.3rem;
+    border-radius: 0.8rem;
+    background: var(--accent-soft);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+
+  .thanks {
+    margin-top: 2.5rem;
+    color: var(--muted);
+    max-width: var(--measure);
+  }
+
+  .links {
+    margin-bottom: 1rem;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+    transition:
+      transform var(--dur) var(--ease-spring),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .link:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    text-decoration: none;
+  }
+
+  .link p {
+    font-size: 0.9rem;
+  }
+
+  .code {
+    margin: 1rem 0 0;
+    padding: 1.2rem 1.4rem;
+    border-radius: 0.9rem;
+    background: var(--stage);
+    color: #d8d8dc;
+    overflow-x: auto;
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+
+  .code code {
+    background: none;
+    color: inherit;
+    padding: 0;
+  }
+
+  .portrait { max-width: 30rem; margin: 1.5rem auto; }
+  .three { margin-top: 1.5rem; }
+  .stages > div > h3 { margin: 1rem 0 0.4rem; }
+  .stages ul { margin: 0; color: var(--muted); font-size: 0.9rem; padding-left: 1.1rem; }
+  .more summary span { margin-left: 0.75rem; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 1.5rem 0 0; font-size: 0.9rem; counter-reset: flow; }
+  .flow li { border-top: 2px solid var(--accent); padding-top: 0.6rem; margin: 0; }
+  .flow strong { display: block; }
+  .compare { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; margin: 1.75rem 0 2.25rem; padding: 1.1rem; border-radius: 1.1rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+  .compare > div { padding: 0.75rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--surface) 75%, transparent); }
+  .compare > div.after { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
+  .compare .tag { margin: 0 0 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8rem; color: var(--muted); }
+  .compare .after .tag { color: var(--accent); }
+  .compare .arrow { font-size: 2rem; color: var(--accent); }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; justify-items: stretch; } .compare .arrow { transform: rotate(90deg); justify-self: center; } }
+  .pose { margin: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); }
+  .pose svg { width: 100%; height: auto; }
+  .pose .mat { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .pose .bot { fill: none; stroke: var(--muted); }
+  .pose .dim { fill: none; stroke: var(--ink); stroke-dasharray: 3 3; }
+  .pose text { font: 10px var(--font-mono); fill: var(--ink); }
+  .stairs { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; grid-auto-rows: 1fr; counter-reset: step; margin-bottom: 3rem; }
+  .stairs li { counter-increment: step; margin: 0; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface); }
+  .stairs li::before { content: counter(step); display: block; font-family: var(--font-display); font-size: 1.6rem; color: var(--accent); }
+  .stairs li:nth-child(3n+1) { grid-column: 1; }
+  .stairs li:nth-child(3n+2) { grid-column: 2; transform: translateY(1.5rem); }
+  .stairs li:nth-child(3n) { grid-column: 3; transform: translateY(3rem); }
+  .stairs li:nth-child(n+4) { margin-top: 0; }
+  @media (max-width: 640px) { .stairs { grid-template-columns: 1fr; } .stairs li:nth-child(n) { grid-column: 1; transform: none; } .stairs { margin-bottom: 0; } }
+  .nine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .note { font-size: 0.85rem; color: var(--muted); max-width: var(--measure); }
+  .question { margin: 3rem 0 0; font-family: var(--font-display); font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1.2; }
+  .mvp { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .mvp h3 { margin: 0.9rem 0 0.4rem; }
+  .mvp p { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.92rem; }
+  .mvp p strong { color: var(--ink); }
+  .criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 1.5rem 0 2rem; }
+  .criteria li { border-top: 2px solid var(--accent); padding-top: 0.6rem; }
+  .more { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+  .more summary { cursor: pointer; font-weight: 600; }
+  .more[open] summary { margin-bottom: 1rem; }
+  /* Long file paths broke mid-word in a narrow column, so each row stacks. */
+  @media (max-width: 520px) {
+    .files thead { display: none; }
+    .files tr { display: block; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+    .files td { display: block; padding: 0; border: 0; }
+    .more summary span { display: block; margin-left: 0; }
+    .pose text { font-size: 11px; }
+  }
+</style>
+

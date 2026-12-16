@@ -1,0 +1,130 @@
+---
+import { asset } from '../lib/asset';
+
+interface Props {
+  slug: string;
+  caption?: string;
+  kind?: 'video' | 'image';
+  alt?: string;
+  ratio?: string;
+  badge?: string;
+  full?: string;
+  contain?: boolean;
+}
+
+const { slug, caption, kind = 'video', alt = caption ?? '', ratio, badge, full, contain } = Astro.props;
+const video = asset(`media/video/${slug}.mp4`);
+const poster = asset(`media/video/${slug}.jpg`);
+const image = asset(`media/img/${slug}.jpg`);
+---
+
+<figure class:list={["media", { contain }]} data-reveal style={ratio ? `--ratio: ${ratio}` : undefined}>
+  <button
+    type="button"
+    class="frame"
+    data-lightbox={kind === 'video' ? (full ? asset(`media/video/${full}.mp4`) : video) : image}
+    data-kind={kind}
+    data-caption={caption}
+    aria-label={`Open ${caption ?? slug} full screen`}
+  >
+    {
+      kind === 'video' ? (
+        <video data-src={video} poster={poster} muted loop playsinline preload="none" aria-label={alt} />
+      ) : (
+        <img src={image} alt={alt} loading="lazy" decoding="async" />
+      )
+    }
+    {badge && <span class="badge">{badge}</span>}
+    <span class="expand" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+    </span>
+  </button>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .frame {
+    all: unset;
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--ratio, 16 / 9);
+    border-radius: 0.9rem;
+    overflow: hidden;
+    background: var(--bg-deep);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    cursor: zoom-in;
+    isolation: isolate;
+  }
+
+  .frame:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  video,
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  .contain img {
+    object-fit: contain;
+    background: #fff;
+  }
+
+  .frame:hover video,
+  .frame:hover img {
+    transform: scale(1.025);
+  }
+
+  .badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 99px;
+    background: rgba(10, 10, 12, 0.6);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .expand {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: rgba(10, 10, 12, 0.55);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    transform: scale(0.8);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+
+  .frame:hover .expand,
+  .frame:focus-visible .expand {
+    opacity: 1;
+    transform: none;
+  }
+
+  .expand svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.8;
+  }
+</style>

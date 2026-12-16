@@ -1,0 +1,182 @@
+---
+interface Row {
+  label: string;
+  value: number;
+  display: string;
+  note?: string;
+  highlight?: boolean;
+}
+
+interface Chart {
+  title: string;
+  unit: string;
+  max: number;
+  rows: Row[];
+}
+
+const { charts, caption } = Astro.props as { charts: Chart[]; caption?: string };
+---
+
+<figure class="compare" data-reveal>
+  <div class="charts">
+    {
+      charts.map((chart) => (
+        <div class="chart">
+          <p class="title">
+            {chart.title} <span>{chart.unit}</span>
+          </p>
+          <ul>
+            {chart.rows.map((row, i) => (
+              <li class:list={{ hi: row.highlight }} style={`--w: ${(row.value / chart.max) * 100}%; --i: ${i}`} tabindex="0">
+                <span class="label">{row.label}</span>
+                <span class="track">
+                  <span class="bar" />
+                </span>
+                <span class="value">{row.display}</span>
+                <span class="tip" role="tooltip">
+                  <b>{row.label}</b> · {row.display}
+                  {row.note && <em>{row.note}</em>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .compare {
+    margin: 2rem 0;
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1.25rem;
+  }
+
+  .chart {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 1.2rem 1.3rem 0.8rem;
+  }
+
+  .title {
+    margin: 0 0 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 0.92rem;
+  }
+
+  .title span {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7.5rem 1fr 4.2rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.45rem 0;
+    outline: none;
+  }
+
+  .label {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+
+  .hi .label {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .track {
+    height: 0.9rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .bar {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: 0 4px 4px 0;
+    background: color-mix(in srgb, var(--muted) 45%, var(--surface));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-slow) var(--ease-spring);
+    transition-delay: calc(200ms + var(--i) * 120ms);
+  }
+
+  .hi .bar {
+    background: var(--accent);
+  }
+
+  :global(.in) .bar {
+    transform: none;
+  }
+
+  .value {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tip {
+    position: absolute;
+    left: 7.5rem;
+    bottom: calc(100% - 0.2rem);
+    z-index: 2;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0.25rem);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .tip b {
+    color: inherit;
+  }
+
+  .tip em {
+    display: block;
+    font-style: normal;
+    opacity: 0.75;
+  }
+
+  li:hover .tip,
+  li:focus-visible .tip {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar {
+      transform: none;
+      transition: none;
+    }
+  }
+</style>

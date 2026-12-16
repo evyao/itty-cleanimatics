@@ -1,0 +1,186 @@
+{
+ "frame": "glTF Y-up, metres, robot faces +Z, robot left is +X, floor at y=0, footprint centred at x=z=0",
+ "nodes": {
+  "base": {
+   "center": [
+    0.0,
+    0.1229,
+    0.0
+   ],
+   "bbox_min": [
+    -0.2318,
+    0.0,
+    -0.3067
+   ],
+   "bbox_max": [
+    0.2318,
+    0.2457,
+    0.3067
+   ]
+  },
+  "lift": {
+   "center": [
+    0.0023,
+    0.804,
+    0.0028
+   ],
+   "bbox_min": [
+    -0.1908,
+    0.2391,
+    -0.1506
+   ],
+   "bbox_max": [
+    0.1953,
+    1.3689,
+    0.1562
+   ]
+  },
+  "arm_left": {
+   "center": [
+    0.3251,
+    1.1608,
+    0.2089
+   ],
+   "bbox_min": [
+    0.1016,
+    0.9579,
+    0.0099
+   ],
+   "bbox_max": [
+    0.5485,
+    1.3636,
+    0.4079
+   ]
+  },
+  "arm_right": {
+   "center": [
+    -0.3178,
+    1.1623,
+    0.2089
+   ],
+   "bbox_min": [
+    -0.539,
+    0.9576,
+    0.0099
+   ],
+   "bbox_max": [
+    -0.0965,
+    1.367,
+    0.4079
+   ]
+  },
+  "gripper_left": {
+   "center": [
+    0.364,
+    0.9416,
+    0.4678
+   ],
+   "bbox_min": [
+    0.2979,
+    0.8641,
+    0.379
+   ],
+   "bbox_max": [
+    0.4301,
+    1.019,
+    0.5565
+   ]
+  },
+  "gripper_right": {
+   "center": [
+    -0.3554,
+    0.941,
+    0.4675
+   ],
+   "bbox_min": [
+    -0.4273,
+    0.8639,
+    0.3795
+   ],
+   "bbox_max": [
+    -0.2835,
+    1.0182,
+    0.5554
+   ]
+  },
+  "head_camera": {
+   "center": [
+    0.0025,
+    1.4206,
+    0.0893
+   ],
+   "bbox_min": [
+    -0.0851,
+    1.3682,
+    0.0568
+   ],
+   "bbox_max": [
+    0.0902,
+    1.473,
+    0.1218
+   ]
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.539,
+   0.0,
+   -0.3067
+  ],
+  "max": [
+   0.5485,
+   1.473,
+   0.5565
+  ]
+ },
+ "triangles": {
+  "base": 34366,
+  "lift": 14956,
+  "arm_left": 17224,
+  "arm_right": 17338,
+  "head_camera": 6044,
+  "gripper_left": 26304,
+  "gripper_right": 26304
+ },
+ "facts": {
+  "source": "hexfellow-wbik-106 MuJoCo sim scene (robot_resources/urdf/maver_x4_gp80_zed_40deg.urdf; grippers: UMI gripper STEP v2.0-A as mounted in robot_resources/urdf/maver_x4_umi.urdf (liam branch))",
+  "pose": "benchmark nominal arm posture (hexfellow_deploy.benchmark.run.initial_state), lift 0.422 m",
+  "arm_dof_per_arm": 7,
+  "arms": 2,
+  "arm_joint_type": "revolute",
+  "lift": {
+   "joint_type": "prismatic",
+   "travel_m": [
+    0.0,
+    0.435
+   ],
+   "pose_m": 0.422,
+   "note": "0.422 m is the power-on height used while wiping"
+  },
+  "base": {
+   "wheel_modules": 4,
+   "module_links": "steer yaw + wheel per module (fixed joints in URDF)",
+   "sim_joints": "planar: x slide, y slide, yaw hinge"
+  },
+  "gripper": "UMI gripper 003L/003R (Gradient Robotics) from the STEP CAD v2.0-A, fingers open, coloured per part from photos; placed by matching the mounted mesh in robot_resources/urdf/maver_x4_umi.urdf (liam branch); the arm-side aluminium plate (not in the CAD) is a plain box",
+  "camera": "Stereolabs ZED 2i on a 3D-printed 40 deg tilted head mount",
+  "total_height_m": 1.473,
+  "joint_positions_rad": {
+   "maver_x4_asm_URDF_joint_1": 0.422,
+   "maver_x4_asm_7_urdf_SLDASM_joint_1": 1.2475,
+   "maver_x4_asm_7_urdf_SLDASM_joint_2": 0.5044,
+   "maver_x4_asm_7_urdf_SLDASM_joint_3": 0.5125,
+   "maver_x4_asm_7_urdf_SLDASM_joint_4": 1.3629,
+   "maver_x4_asm_7_urdf_SLDASM_joint_5": -1.9324,
+   "maver_x4_asm_7_urdf_SLDASM_joint_6": 0.6021,
+   "maver_x4_asm_7_urdf_SLDASM_joint_7": 0.1965,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_1": -1.2475,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_2": 0.5044,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_3": -0.5125,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_4": 1.3629,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_5": 1.9324,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_6": 0.6021,
+   "maver_x4_asm_7_urdf_SLDASM2_joint_7": -0.1965
+  }
+ }
+}
