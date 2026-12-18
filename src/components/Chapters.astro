@@ -16,7 +16,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     {
       stages.map((s, i) => (
         <li class:list={{ on: i === 0 }} style={`--w: ${s.end - s.at}`}>
-          <button type="button" data-at={s.at / speed} data-end={s.end / speed} aria-current={i === 0 ? 'step' : undefined} aria-label={`Stage ${i + 1} of ${stages.length}: ${s.title}`}>
+          <button type="button" data-skip={s.preview ? (s.at + s.preview) / speed : undefined} data-at={s.at / speed} data-end={s.end / speed} aria-current={i === 0 ? 'step' : undefined} aria-label={`Stage ${i + 1} of ${stages.length}: ${s.title}`}>
             <span class="label">
               <b>{String(i + 1).padStart(2, '0')}</b>
               <span class="name">{s.title}</span>
@@ -43,6 +43,21 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     const fills = steps.map((li) => li.querySelector('i')!);
     const load = () => {
       if (!video.src) video.src = video.dataset.src!;
+    };
+
+    // On the first viewing only, a stage with a preview length cuts to the next one once it has played that long.
+    // Picking a stage, or reaching a stage without a preview length, hands over to normal playback.
+    let touring = true;
+    const skip = () => {
+      if (!touring || video.seeking) return;
+      const t = video.currentTime;
+      let i = 0;
+      buttons.forEach((button, j) => {
+        if (t >= Number(button.dataset.at) - 0.05) i = j;
+      });
+      const cut = buttons[i].dataset.skip;
+      if (cut === undefined) touring = false;
+      else if (t >= Number(cut)) video.currentTime = Number(buttons[i + 1].dataset.at);
     };
 
     let shown = -1;
@@ -74,6 +89,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     };
     let frame = 0;
     const tick = () => {
+      skip();
       draw();
       frame = requestAnimationFrame(tick);
     };
@@ -97,6 +113,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     });
     for (const button of buttons)
       button.addEventListener('click', () => {
+        touring = false;
         load();
         video.currentTime = Number(button.dataset.at);
         video.play().catch(() => {});
@@ -247,10 +264,18 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     transform-origin: left;
   }
 
-  /* All three stage names still fit on one line on a small phone. */
-  @media (max-width: 420px) {
-    ol {
-      gap: 0.5rem;
+  /* Four names don't fit on a narrow screen: only the current stage keeps its name. */
+  @media (max-width: 620px) {
+    li:not(.on) .name {
+      display: none;
+    }
+
+    li {
+      min-width: 2.25rem;
+    }
+
+    li.on {
+      min-width: max-content;
     }
 
     .label {
