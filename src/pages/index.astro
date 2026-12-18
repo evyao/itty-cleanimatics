@@ -52,6 +52,14 @@ const runSteps = [
           <div class="card" data-reveal style="--i: 1"><Icon name="bulb" /><h3>Motivation</h3><p>Reach surfaces bigger than an arm: tables, counters, whiteboards.</p></div>
           <div class="card" data-reveal style="--i: 2"><Icon name="wipe" /><h3>Task</h3><p>Wipe a table while driving, then wipe only what is drawn.</p></div>
         </div>
+        <h3 data-reveal>What makes it hard</h3>
+        <div class="card" data-reveal><Icon name="cube" /><h3>Whole-body coordination</h3><p>The base and both 7-DOF arms are solved together in one QP: 17 variables, 100 times a second. While the base drives, the hand has to stay pressed on the table, so every cycle the solver splits the motion between base and arms without over-reaching, hitting a joint limit or swinging an elbow into the table.</p></div>
+        <h3 data-reveal>Where it’s useful</h3>
+        <div class="grid-3 three">
+          <div class="card" data-reveal style="--i: 0"><Icon name="home" /><h3>Homes</h3><p>Service robots that wipe kitchen counters and dining tables.</p></div>
+          <div class="card" data-reveal style="--i: 1"><Icon name="cup" /><h3>Restaurants</h3><p>Bussing and wiping tables between customers.</p></div>
+          <div class="card" data-reveal style="--i: 2"><Icon name="slides" /><h3>Classrooms and offices</h3><p>Erasing whiteboards and cleaning desks and conference tables.</p></div>
+        </div>
       </div>
     </section>
 
@@ -100,6 +108,9 @@ const runSteps = [
       <div class="wrap">
         <p class="eyebrow" data-reveal>Implementation</p>
         <h2 data-reveal>System pipeline</h2>
+        <div class="portrait">
+          <Media kind="image" slug="photo-robot" caption="The Maver X4: ZED 2i head camera, lift, two 7-DOF arms, eraser in the right gripper." ratio="3 / 4" />
+        </div>
         <div class="grid-3 stages">
           <div data-reveal style="--i: 0">
             <Media kind="image" slug="pipeline-106a-2" caption="Four AprilTags locate the mat." ratio="960 / 660" />
@@ -117,11 +128,11 @@ const runSteps = [
             <ul><li>Joint and base commands, 100 Hz</li><li>Solver fault: arms hold still</li><li>Operator GO and E-stop</li></ul>
           </div>
         </div>
-        <details class="more">
+        <details class="more" open>
           <summary>Software architecture<span>Flowchart of nodes and data</span></summary>
           <SystemDiagram />
         </details>
-        <details class="more">
+        <details class="more" open>
           <summary>Step-by-step run-through<span>Power-on to verification</span></summary>
           <Steps steps={runSteps} />
         </details>

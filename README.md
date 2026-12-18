@@ -23,4 +23,4 @@ npm run build    # static site in dist/
 
 ## Deploy
 
-Live at https://twistyyb.github.io/106a-finalproject-website/. Run the "Deploy to GitHub Pages" workflow by hand to publish changes.
+Live at https://twistyyb.github.io/106a-finalproject-website/. Every push to `main` builds and publishes the site, so run `git pull` before you start and `npm run build` before you push.

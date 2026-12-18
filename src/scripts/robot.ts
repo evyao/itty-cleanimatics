@@ -37,6 +37,25 @@ function floorTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// A bent arm's box centre is empty space, so the leader goes to the closest point on the part itself.
+function nearestVertex(meshes: THREE.Mesh[], target: THREE.Vector3) {
+  const v = new THREE.Vector3();
+  const best = target.clone();
+  let bestDist = Infinity;
+  for (const mesh of meshes) {
+    const pos = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      const d = v.distanceToSquared(target);
+      if (d < bestDist) {
+        bestDist = d;
+        best.copy(v);
+      }
+    }
+  }
+  return best;
+}
+
 export function mountRobot(section: HTMLElement) {
   const stops: RobotStop[] = JSON.parse(section.dataset.stops!);
   const canvas = section.querySelector('canvas')!;
@@ -156,9 +175,10 @@ export function mountRobot(section: HTMLElement) {
           for (const mesh of parts.get(name)?.meshes ?? []) box.expandByObject(mesh);
         }
         stopCenters.push(box.isEmpty() ? robotCenter.clone() : box.getCenter(new THREE.Vector3()));
+        const meshes = parts.get(stop.focus ?? stop.part ?? '')?.meshes ?? [];
         const first = new THREE.Box3();
-        for (const mesh of parts.get(stop.focus ?? stop.part ?? '')?.meshes ?? []) first.expandByObject(mesh);
-        leaderPoints.push(first.isEmpty() ? robotCenter.clone() : first.getCenter(new THREE.Vector3()));
+        for (const mesh of meshes) first.expandByObject(mesh);
+        leaderPoints.push(first.isEmpty() ? robotCenter.clone() : nearestVertex(meshes, first.getCenter(new THREE.Vector3())));
       }
 
       loaded = true;
