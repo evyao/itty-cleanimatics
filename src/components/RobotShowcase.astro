@@ -61,8 +61,8 @@ import { asset } from '../lib/asset';
   .showcase {
     position: relative;
     height: calc(var(--stops) * 110vh);
-    background: var(--stage);
-    color: var(--stage-ink);
+    background: var(--robot-bg);
+    color: var(--robot-ink);
   }
 
   .stage {
@@ -72,9 +72,9 @@ import { asset } from '../lib/asset';
     height: 100svh;
     overflow: hidden;
     background:
-      radial-gradient(60% 55% at 50% 58%, rgba(var(--accent-rgb), 0.16), transparent 70%),
-      radial-gradient(120% 80% at 50% 110%, #1b1d24, transparent 60%),
-      var(--stage);
+      radial-gradient(60% 55% at 50% 58%, rgba(var(--accent-rgb), var(--robot-glow)), transparent 70%),
+      radial-gradient(120% 80% at 50% 110%, var(--robot-ground), transparent 60%),
+      var(--robot-bg);
   }
 
   canvas {
@@ -100,7 +100,7 @@ import { asset } from '../lib/asset';
     inset: 0;
     display: grid;
     place-items: center;
-    color: #9a9aa2;
+    color: var(--robot-muted);
   }
 
   .leader {
@@ -119,7 +119,7 @@ import { asset } from '../lib/asset';
   }
 
   .leader line {
-    stroke: rgba(255, 255, 255, 0.55);
+    stroke: var(--robot-leader);
     stroke-width: 1;
     stroke-dasharray: 3 4;
   }
@@ -159,11 +159,11 @@ import { asset } from '../lib/asset';
     width: min(22rem, calc(100vw - 2rem));
     padding: 1.3rem 1.4rem 1.2rem;
     border-radius: 1rem;
-    background: rgba(18, 19, 24, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--robot-card);
+    border: 1px solid var(--robot-card-line);
     backdrop-filter: blur(14px) saturate(1.3);
     -webkit-backdrop-filter: blur(14px) saturate(1.3);
-    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+    box-shadow: var(--robot-card-shadow);
     opacity: 0;
     transform: translate(var(--dx, 0), -50%) translateY(1.5rem) scale(0.96);
     transition:
@@ -188,13 +188,13 @@ import { asset } from '../lib/asset';
   }
 
   .part-card h3 {
-    color: #fff;
+    color: var(--robot-heading);
     margin: 0.2rem 0 0.6rem;
     font-size: clamp(1.5rem, 2.4vw, 2rem);
   }
 
   .part-card p {
-    color: #c9c9cf;
+    color: var(--robot-text);
     font-size: 0.95rem;
     line-height: 1.55;
     margin: 0 0 0.8rem;
@@ -208,7 +208,7 @@ import { asset } from '../lib/asset';
   }
 
   .part-index {
-    color: #7e7e88 !important;
+    color: var(--robot-muted) !important;
     margin: 0 !important;
   }
 
@@ -217,7 +217,7 @@ import { asset } from '../lib/asset';
     font-family: var(--font-mono);
     font-size: 0.78rem;
     white-space: nowrap;
-    color: #a8b8ff;
+    color: var(--robot-spec);
     display: inline-block;
     padding: 0.3rem 0.6rem;
     border-radius: 99px;
@@ -235,22 +235,22 @@ import { asset } from '../lib/asset';
   }
 
   .part-card .spec.green {
-    color: #7fe0a7;
+    color: var(--robot-spec-green);
     background: rgba(72, 190, 120, 0.16);
   }
 
   .robot-intro {
-    background: var(--stage);
-    color: var(--stage-ink);
+    background: var(--robot-bg);
+    color: var(--robot-ink);
     padding: 5rem 0 1rem;
   }
 
   .robot-intro h2 {
-    color: #fff;
+    color: var(--robot-heading);
   }
 
   .robot-intro .lede {
-    color: #c9c9cf;
+    color: var(--robot-text);
   }
 
   .credit {
@@ -259,7 +259,7 @@ import { asset } from '../lib/asset';
     bottom: 0.6rem;
     margin: 0;
     font-size: 0.68rem;
-    color: #6f6f78;
+    color: var(--robot-faint);
   }
 
   .credit a {
@@ -283,7 +283,7 @@ import { asset } from '../lib/asset';
     align-items: center;
     gap: 0.6rem;
     padding: 0.3rem 0;
-    color: #6f6f78;
+    color: var(--robot-faint);
     font-family: var(--font-mono);
     font-size: 0.7rem;
     letter-spacing: 0.06em;
@@ -318,7 +318,7 @@ import { asset } from '../lib/asset';
   }
 
   .rail button.on {
-    color: #fff;
+    color: var(--robot-heading);
   }
 
   .rail button.on .tick {
@@ -336,7 +336,7 @@ import { asset } from '../lib/asset';
     font-size: 0.7rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #75757e;
+    color: var(--robot-hint);
     transition: opacity var(--dur) var(--ease-out);
   }
 

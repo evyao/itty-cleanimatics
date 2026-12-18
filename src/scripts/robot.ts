@@ -15,6 +15,42 @@ interface Part {
 const ACCENT = new THREE.Color('#5b7cff');
 // Highlighted parts all take this one finish, whatever their own colour is.
 const HIGHLIGHT = new THREE.Color('#4b5c99');
+// What differs between the site themes. The background itself is CSS, in RobotShowcase.astro.
+const LOOKS = {
+  dark: {
+    exposure: 0.9,
+    environment: 0.35,
+    key: 1.5,
+    rim: 3,
+    rimColor: '#7d97ff',
+    sky: '#dfe6ff',
+    ground: '#15161a',
+    hemisphere: 0.35,
+    shadow: 1,
+    ring: ACCENT,
+    ringOpacity: 0.5,
+    // Parts out of focus fade into the background: towards black here, towards pale grey on light.
+    fade: new THREE.Color('#000000'),
+    fadeAmount: 0.72,
+    glow: 1,
+  },
+  light: {
+    exposure: 0.85,
+    environment: 0.5,
+    key: 1.6,
+    rim: 1,
+    rimColor: '#ffffff',
+    sky: '#ffffff',
+    ground: '#8a8a90',
+    hemisphere: 0.5,
+    shadow: 0.4,
+    ring: HIGHLIGHT,
+    ringOpacity: 0.6,
+    fade: new THREE.Color('#d4d4d8'),
+    fadeAmount: 0.75,
+    glow: 0.4,
+  },
+};
 const FOV = 28;
 const UP = new THREE.Vector3(0, 1, 0);
 const VIEW_DIR = new THREE.Vector3(0, 0.32, 1).normalize();
@@ -84,19 +120,18 @@ export function mountRobot(section: HTMLElement) {
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
 
-  const key = new THREE.DirectionalLight('#ffffff', 1.5);
+  const key = new THREE.DirectionalLight();
   key.position.set(2.5, 4, 3);
-  const rim = new THREE.DirectionalLight('#7d97ff', 3);
+  const rim = new THREE.DirectionalLight();
   rim.position.set(-3, 2.5, -3);
-  scene.add(key, rim, new THREE.HemisphereLight('#dfe6ff', '#15161a', 0.35));
+  const hemisphere = new THREE.HemisphereLight();
+  scene.add(key, rim, hemisphere);
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(2.6, 2.6),
@@ -108,11 +143,29 @@ export function mountRobot(section: HTMLElement) {
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.62, 0.635, 96),
-    new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.5, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.002;
   scene.add(ring);
+
+  let look = LOOKS.dark;
+  const applyTheme = () => {
+    look = LOOKS[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+    renderer.toneMappingExposure = look.exposure;
+    scene.environmentIntensity = look.environment;
+    key.intensity = look.key;
+    rim.intensity = look.rim;
+    rim.color.set(look.rimColor);
+    hemisphere.color.set(look.sky);
+    hemisphere.groundColor.set(look.ground);
+    hemisphere.intensity = look.hemisphere;
+    floor.material.opacity = look.shadow;
+    ring.material.color.copy(look.ring);
+    ring.material.opacity = look.ringOpacity;
+  };
+  applyTheme();
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   const turntable = new THREE.Group();
   scene.add(turntable);
@@ -295,10 +348,10 @@ export function mountRobot(section: HTMLElement) {
     const activeNames = stops[goal.active]?.part?.split(',') ?? [];
     for (const [name, part] of parts) {
       part.weight = lerp(part.weight, activeNames.includes(name) ? 1 : 0, k);
-      const shade = 1 - 0.72 * state.dim * (1 - part.weight);
+      const fade = look.fadeAmount * state.dim * (1 - part.weight);
       part.materials.forEach((material, j) => {
-        material.color.copy(part.baseColors[j]).multiplyScalar(shade).lerp(HIGHLIGHT, part.weight);
-        material.emissive.copy(HIGHLIGHT).multiplyScalar(glow * part.weight);
+        material.color.copy(part.baseColors[j]).lerp(look.fade, fade).lerp(HIGHLIGHT, part.weight);
+        material.emissive.copy(HIGHLIGHT).multiplyScalar(glow * look.glow * part.weight);
         const [metalness, roughness] = part.finishes[j];
         material.metalness = lerp(metalness, 0.1, part.weight);
         material.roughness = lerp(roughness, 0.6, part.weight);

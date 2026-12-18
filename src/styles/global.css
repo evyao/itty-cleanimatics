@@ -21,6 +21,23 @@
   --shadow: 0 1px 2px rgba(20, 20, 23, 0.05), 0 14px 36px -20px rgba(20, 20, 23, 0.3);
   --grain-opacity: 0.05;
 
+  /* Robot section (RobotShowcase.astro). */
+  --robot-bg: var(--bg);
+  --robot-ink: var(--ink);
+  --robot-heading: var(--ink);
+  --robot-text: var(--ink-soft);
+  --robot-muted: var(--muted);
+  --robot-faint: var(--muted);
+  --robot-hint: var(--muted);
+  --robot-glow: 0.08;
+  --robot-ground: var(--bg-deep);
+  --robot-leader: rgba(20, 20, 23, 0.5);
+  --robot-card: color-mix(in srgb, var(--surface) 82%, transparent);
+  --robot-card-line: var(--line);
+  --robot-card-shadow: var(--shadow);
+  --robot-spec: #3f4f8a;
+  --robot-spec-green: #0f6b42;
+
   --font-display: 'Newsreader', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -56,6 +73,22 @@
   --stage: #07080a;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -20px rgba(0, 0, 0, 0.75);
   --grain-opacity: 0.04;
+
+  --robot-bg: var(--stage);
+  --robot-ink: var(--stage-ink);
+  --robot-heading: #fff;
+  --robot-text: #c9c9cf;
+  --robot-muted: #7e7e88;
+  --robot-faint: #6f6f78;
+  --robot-hint: #75757e;
+  --robot-glow: 0.16;
+  --robot-ground: #1b1d24;
+  --robot-leader: rgba(255, 255, 255, 0.55);
+  --robot-card: rgba(18, 19, 24, 0.72);
+  --robot-card-line: rgba(255, 255, 255, 0.1);
+  --robot-card-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  --robot-spec: #a8b8ff;
+  --robot-spec-green: #7fe0a7;
 }
 
 /* ─── Base ───────────────────────────────────────────────────────────── */
