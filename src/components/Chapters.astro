@@ -15,7 +15,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
   <ol>
     {
       stages.map((s, i) => (
-        <li class:list={{ on: i === 0 }} style={`--w: ${s.end - s.at}`}>
+        <li class:list={{ on: i === 0 }}>
           <button type="button" data-skip={s.preview ? (s.at + s.preview) / speed : undefined} data-at={s.at / speed} data-end={s.end / speed} aria-current={i === 0 ? 'step' : undefined} aria-label={`Stage ${i + 1} of ${stages.length}: ${s.title}`}>
             <span class="label">
               <b>{String(i + 1).padStart(2, '0')}</b>
@@ -67,6 +67,10 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       );
       video.currentTime = time;
     };
+    const glide = (fill: HTMLElement) => {
+      fill.style.transition = 'transform var(--fade) ease';
+      setTimeout(() => (fill.style.transition = ''), 500);
+    };
     const skip = () => {
       if (!touring || video.seeking) return;
       const t = video.currentTime;
@@ -76,7 +80,10 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       });
       const cut = buttons[i].dataset.skip;
       if (cut === undefined) touring = false;
-      else if (t >= Number(cut)) cutTo(Number(buttons[i + 1].dataset.at));
+      else if (t >= Number(cut)) {
+        glide(fills[i]);
+        cutTo(Number(buttons[i + 1].dataset.at));
+      }
     };
 
     let shown = -1;
@@ -142,6 +149,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
 
 <style>
   .run {
+    --fade: 450ms;
     margin: 1.75rem 0 2.25rem;
     padding: clamp(0.75rem, 2vw, 1rem);
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
@@ -213,16 +221,16 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
 
   ol {
     display: flex;
-    gap: 0.35rem;
+    gap: 0.6rem;
     list-style: none;
     margin: 0 0 0.5rem;
     padding: 0;
   }
 
-  /* Width follows the stage's duration, but never clips its label. */
+  /* Four equal columns: a short name each, whatever the stage's length. */
   li {
-    flex: var(--w) 1 0;
-    min-width: max-content;
+    flex: 1 1 0;
+    min-width: 0;
     margin: 0;
   }
 
@@ -254,11 +262,12 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
   .label {
     gap: 0.75em;
     color: color-mix(in srgb, var(--muted) 65%, transparent);
-    transition: color var(--dur) var(--ease-out);
+    transition: color var(--fade) ease;
   }
 
   b {
     font-weight: 500;
+    opacity: 0.7;
   }
 
   button:hover .label {
@@ -294,24 +303,22 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     transform-origin: left;
   }
 
-  /* Four names don't fit on a narrow screen: only the current stage keeps its name. */
   @media (max-width: 620px) {
-    li:not(.on) .name {
-      display: none;
-    }
-
-    li {
-      min-width: 2.25rem;
-    }
-
-    li.on {
-      min-width: max-content;
+    ol {
+      gap: 0.3rem;
     }
 
     .label {
       gap: 0.45em;
       font-size: 0.65rem;
       letter-spacing: 0.02em;
+    }
+  }
+
+  /* Four numbered names don't fit across the smallest phones. */
+  @media (max-width: 374px) {
+    b {
+      display: none;
     }
   }
 
