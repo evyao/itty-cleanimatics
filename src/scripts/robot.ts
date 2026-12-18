@@ -334,15 +334,19 @@ export function mountRobot(section: HTMLElement) {
     const halfTan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const fitHeight = robotSize.y / 2 / halfTan;
     const fitWidth = (Math.max(robotSize.x, robotSize.z) * 0.6) / (halfTan * camera.aspect);
-    // On a tablet the height is the limit, and the robot needs more room to clear the nav and the card.
-    const roomy = narrow && fitHeight * 1.4 > fitWidth;
-    const baseDistance = narrow ? Math.max(fitHeight * 1.55, fitWidth * 1.1) : Math.max(fitHeight, fitWidth) * 1.25;
+    // Fit the robot between the two-row nav and whatever sits below it: the stage edge, or the card when narrow.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const top = (narrow ? 7 : 5.75) * rem;
+    const bottom = narrow ? height - 2 * rem - (cards[0]?.offsetHeight ?? 0) - rem / 2 : height - 1.5 * rem;
+    const room = Math.max(bottom - top, height * 0.3);
+    const baseDistance = Math.max(fitHeight * (height / room) * 1.14, narrow ? fitWidth * 1.1 : Math.max(fitHeight, fitWidth) * 1.25);
+    // How far the middle of that room is above the middle of the stage.
+    const lift = height / 2 - (top + bottom) / 2;
     // The target is a point on the robot, so it turns with the robot.
     aim.copy(state.target).applyAxisAngle(UP, turntable.rotation.y);
     camera.position.copy(aim).addScaledVector(VIEW_DIR, baseDistance * state.distance);
     camera.lookAt(aim);
-    if (narrow) camera.setViewOffset(width, height, 0, height * (roomy ? 0.11 : 0.16), width, height);
-    else camera.setViewOffset(width, height, -width * 0.17 * state.offset, 0, width, height);
+    camera.setViewOffset(width, height, narrow ? 0 : -width * 0.17 * state.offset, lift, width, height);
 
     const glow = 0.18 + (reduceMotion ? 0 : Math.sin(t * 3) * 0.04);
     const activeNames = stops[goal.active]?.part?.split(',') ?? [];
