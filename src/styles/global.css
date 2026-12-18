@@ -32,6 +32,9 @@
   --robot-glow: 0.08;
   --robot-ground: var(--bg-deep);
   --robot-leader: rgba(20, 20, 23, 0.5);
+  --robot-halo:
+    radial-gradient(ellipse 17% 24% at 50% 27%, rgba(248, 249, 255, 0.4), transparent),
+    radial-gradient(ellipse 50% 56% at 50% 62%, rgba(38, 60, 138, 0.48), rgba(38, 60, 138, 0.33) 42%, rgba(var(--accent-rgb), 0.11) 72%, transparent);
   --robot-card: color-mix(in srgb, var(--surface) 82%, transparent);
   --robot-card-line: var(--line);
   --robot-card-shadow: var(--shadow);
@@ -84,6 +87,7 @@
   --robot-glow: 0.16;
   --robot-ground: #1b1d24;
   --robot-leader: rgba(255, 255, 255, 0.55);
+  --robot-halo: none;
   --robot-card: rgba(18, 19, 24, 0.72);
   --robot-card-line: rgba(255, 255, 255, 0.1);
   --robot-card-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
@@ -315,8 +319,20 @@ td.num {
   box-shadow: var(--shadow);
 }
 
+/* Card titles sit right under the icon; the global h3/h4 top margins are for prose. */
+.card h3,
 .card h4 {
   margin-top: 0;
+}
+
+.card h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.card p {
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
 .card p:last-child,

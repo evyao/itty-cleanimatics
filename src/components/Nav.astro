@@ -252,17 +252,29 @@ const groups: [string, [string, string][]][] = [
   };
 
   const onScroll = () => {
+    // All layout reads come before the writes.
     const max = document.documentElement.scrollHeight - innerHeight;
-    bar.style.setProperty('--p', String(scrollY / Math.max(1, max)));
-    nav.classList.toggle('shown', scrollY > innerHeight * 0.6);
     let current = '';
     for (const section of sections) if (section.getBoundingClientRect().top < innerHeight * 0.35) current = section.id;
+    bar.style.setProperty('--p', String(scrollY / Math.max(1, max)));
+    nav.classList.toggle('shown', scrollY > innerHeight * 0.6);
     const group = links.find((a) => a.dataset.section === current)?.closest('ul')?.dataset.of;
     for (const row of rows) row.hidden = row.dataset.of !== group;
     for (const a of parts) mark(a, a.dataset.group === group);
     for (const a of links) mark(a, a.dataset.section === current);
   };
-  addEventListener('scroll', onScroll, { passive: true });
+  // At most once per frame, however many events arrive.
+  let queued = false;
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      onScroll();
+    });
+  };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
   onScroll();
 
   nav.querySelector('.theme')!.addEventListener('click', () => {

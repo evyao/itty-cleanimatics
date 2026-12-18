@@ -77,6 +77,8 @@
   const content = dialog.querySelector<HTMLElement>('.content')!;
   const caption = dialog.querySelector<HTMLElement>('.caption')!;
 
+  let paused: HTMLVideoElement[] = [];
+
   document.addEventListener('click', (event) => {
     const trigger = (event.target as Element).closest<HTMLElement>('[data-lightbox]');
     if (!trigger) return;
@@ -88,10 +90,17 @@
     content.replaceChildren(media);
     caption.textContent = trigger.dataset.caption ?? '';
     dialog.showModal();
+    // Nothing behind the viewer needs to keep decoding.
+    paused = [...document.querySelectorAll('video')].filter((v) => !v.paused && !content.contains(v));
+    paused.forEach((v) => v.pause());
   });
 
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog || (event.target as Element).closest('.close')) dialog.close();
   });
-  dialog.addEventListener('close', () => content.replaceChildren());
+  dialog.addEventListener('close', () => {
+    content.replaceChildren();
+    paused.forEach((v) => v.play().catch(() => {}));
+    paused = [];
+  });
 </script>

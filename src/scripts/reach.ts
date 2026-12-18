@@ -55,7 +55,13 @@ export function mountReachDemo(root: HTMLElement) {
   let scale = 1;
   const dpr = Math.min(devicePixelRatio, 2);
 
-  const css = (name: string) => getComputedStyle(root).getPropertyValue(name).trim();
+  // Fetched once: the object stays live across theme changes.
+  const styles = getComputedStyle(root);
+  const css = (name: string) => styles.getPropertyValue(name).trim();
+  // Rewriting unchanged text every frame would repaint it and re-announce the live region.
+  const setText = (el: HTMLElement, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
   const toPx = (p: P): P => ({ x: (p.x - VIEW.x) * scale, y: (VIEW.h - p.y) * scale });
   const shoulder = (pane: Pane): P => ({ x: pane.baseX + SHOULDER.dx, y: SHOULDER.h });
 
@@ -194,7 +200,7 @@ export function mountReachDemo(root: HTMLElement) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const yours = dragging || now - lastInteraction < RESUME_MS;
-    who.textContent = yours ? 'Under your control' : reduceMotion ? 'Click or drag to move the target' : 'Running pre-planned trajectory';
+    setText(who, yours ? 'Under your control' : reduceMotion ? 'Click or drag to move the target' : 'Running pre-planned trajectory');
     who.classList.toggle('you', yours);
     if (yours) planStart = now;
     else if (!reduceMotion) {
@@ -208,7 +214,7 @@ export function mountReachDemo(root: HTMLElement) {
       pane.baseX += step;
       const reachable = draw(pane, now);
       const moving = Math.abs(step) > 1e-4;
-      pane.status.textContent = !reachable ? 'Out of reach' : moving ? 'Base moving' : 'Base parked';
+      setText(pane.status, !reachable ? 'Out of reach' : moving ? 'Base moving' : 'Base parked');
       pane.status.className = `status${!reachable ? ' warn' : moving ? ' moving' : ''}`;
     }
     if (visible) requestAnimationFrame(frame);

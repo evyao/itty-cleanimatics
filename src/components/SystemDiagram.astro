@@ -203,6 +203,10 @@ const lanes = [
     fill: var(--muted);
   }
 
+  .system.offscreen .edge {
+    animation-play-state: paused;
+  }
+
   @keyframes flow {
     to {
       stroke-dashoffset: -24;
@@ -303,5 +307,6 @@ const lanes = [
       n.addEventListener('click', () => select(n.dataset.id!));
     });
     select('qp');
+    new IntersectionObserver(([entry]) => root.classList.toggle('offscreen', !entry.isIntersecting)).observe(root);
   });
 </script>

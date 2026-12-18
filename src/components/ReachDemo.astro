@@ -20,7 +20,9 @@
     background: var(--surface);
     box-shadow: var(--shadow);
     padding: 1rem;
-    margin: 2rem 0;
+    /* Narrower in a short window, so both views fit on screen. */
+    max-width: max(44rem, 135svh);
+    margin: 2rem auto;
   }
 
   .who {

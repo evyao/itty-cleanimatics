@@ -79,6 +79,7 @@ const { steps } = Astro.props as { steps: Step[] };
 
   p {
     margin: 0;
+    max-width: 52rem;
     font-size: 0.95rem;
   }
 </style>
@@ -86,12 +87,23 @@ const { steps } = Astro.props as { steps: Step[] };
 <script>
   document.querySelectorAll<HTMLElement>('.steps-timeline').forEach((list) => {
     const fill = list.querySelector<HTMLElement>('.fill')!;
+    let queued = false;
     const update = () => {
+      queued = false;
       const rect = list.getBoundingClientRect();
       const p = (innerHeight * 0.6 - rect.top) / rect.height;
       fill.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
     };
-    addEventListener('scroll', update, { passive: true });
-    update();
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    // Follow the scroll only while the list is on screen.
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) addEventListener('scroll', onScroll, { passive: true });
+      else removeEventListener('scroll', onScroll);
+      update();
+    }).observe(list);
   });
 </script>

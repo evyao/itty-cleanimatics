@@ -29,7 +29,7 @@ const image = asset(`media/img/${slug}.jpg`);
   >
     {
       kind === 'video' ? (
-        <video data-src={video} poster={poster} muted loop playsinline preload="none" aria-label={alt} />
+        <video data-src={video} data-poster={poster} muted loop playsinline preload="none" aria-label={alt} />
       ) : (
         <img src={image} alt={alt} loading="lazy" decoding="async" />
       )

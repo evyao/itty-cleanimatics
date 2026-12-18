@@ -12,6 +12,20 @@ const revealer = new IntersectionObserver(
 );
 document.querySelectorAll('[data-reveal]').forEach((el) => revealer.observe(el));
 
+// Posters load shortly before their video is reached, not all with the page.
+const posters = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const video = entry.target as HTMLVideoElement;
+      video.poster = video.dataset.poster!;
+      posters.unobserve(video);
+    }
+  },
+  { rootMargin: '900px 0px' },
+);
+document.querySelectorAll('video[data-poster]').forEach((v) => posters.observe(v));
+
 const player = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {

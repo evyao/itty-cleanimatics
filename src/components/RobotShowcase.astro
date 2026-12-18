@@ -19,6 +19,7 @@ import { asset } from '../lib/asset';
   data-stops={JSON.stringify(robotStops)}
 >
   <div class="stage">
+    <div class="halo" aria-hidden="true"></div>
     <canvas aria-hidden="true"></canvas>
     <div class="fallback" hidden>
       <p>The 3D model needs WebGL. The parts are listed below.</p>
@@ -75,6 +76,19 @@ import { asset } from '../lib/asset';
       radial-gradient(60% 55% at 50% 58%, rgba(var(--accent-rgb), var(--robot-glow)), transparent 70%),
       radial-gradient(120% 80% at 50% 110%, var(--robot-ground), transparent 60%),
       var(--robot-bg);
+  }
+
+  /* Ambient light behind the robot; robot.ts slides it along. Masked so it never meets the stage edges. */
+  .halo {
+    --w: min(165vh, 180vw);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - var(--w) / 2);
+    width: var(--w);
+    background: var(--robot-halo);
+    mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent);
+    pointer-events: none;
   }
 
   canvas {
@@ -172,7 +186,8 @@ import { asset } from '../lib/asset';
   }
 
   .part-card.left {
-    left: clamp(1rem, 11vw, 11rem);
+    /* Clear of the rail and the name it shows. */
+    left: max(9.5rem, min(11vw, 11rem));
     --dx: -1.5rem;
   }
 
@@ -242,7 +257,8 @@ import { asset } from '../lib/asset';
   .robot-intro {
     background: var(--robot-bg);
     color: var(--robot-ink);
-    padding: 5rem 0 1rem;
+    /* Enough to clear the two-row nav when its link lands here. */
+    padding: 6.5rem 0 1rem;
   }
 
   .robot-intro h2 {
@@ -344,6 +360,40 @@ import { asset } from '../lib/asset';
     opacity: 0;
   }
 
+  /* Too tight for both the rail's name and the robot: the card already names the part. */
+  @media (min-width: 761px) and (max-width: 1100px) {
+    .part-card.left {
+      left: 4rem;
+    }
+
+    .rail:not(:hover) button.on .name {
+      opacity: 0;
+    }
+  }
+
+  /* Short windows: centre the card and rail in the room under the two-row nav. */
+  @media (max-height: 560px) and (min-width: 761px) {
+    .part-card,
+    .rail {
+      top: calc(50% + 2.75rem);
+    }
+
+    .rail button {
+      padding: 0.15rem 0;
+    }
+
+    .hint {
+      display: none;
+    }
+  }
+
+  /* The seven joint names fit the card on a small phone. */
+  @media (max-width: 380px) {
+    .part-card .spec {
+      font-size: 0.7rem;
+    }
+  }
+
   @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
     .part-card,
     .part-card.left,
@@ -386,5 +436,16 @@ import { asset } from '../lib/asset';
 
 <script>
   const section = document.querySelector<HTMLElement>('.showcase');
-  if (section) import('../scripts/robot').then(({ mountRobot }) => mountRobot(section));
+  // three.js and the model are several megabytes, so they load only once the section is getting close.
+  if (section) {
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        import('../scripts/robot').then(({ mountRobot }) => mountRobot(section));
+      },
+      { rootMargin: '2000px 0px' },
+    );
+    near.observe(section);
+  }
 </script>

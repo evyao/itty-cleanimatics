@@ -10,6 +10,9 @@ interface Part {
   baseColors: THREE.Color[];
   finishes: [number, number][];
   weight: number;
+  // What the materials were last painted with, to skip parts that have not changed.
+  fade?: number;
+  look?: object;
 }
 
 const ACCENT = new THREE.Color('#5b7cff');
@@ -27,6 +30,7 @@ const LOOKS = {
     ground: '#15161a',
     hemisphere: 0.35,
     shadow: 1,
+    shadowColor: '#000000',
     ring: ACCENT,
     ringOpacity: 0.5,
     // Parts out of focus fade into the background: towards black here, towards pale grey on light.
@@ -43,7 +47,8 @@ const LOOKS = {
     sky: '#ffffff',
     ground: '#8a8a90',
     hemisphere: 0.5,
-    shadow: 0.4,
+    shadow: 0.5,
+    shadowColor: '#101c4a',
     ring: HIGHLIGHT,
     ringOpacity: 0.6,
     fade: new THREE.Color('#d4d4d8'),
@@ -65,9 +70,9 @@ function floorTexture() {
   c.width = c.height = size;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(0,0,0,0.75)');
-  grad.addColorStop(0.35, 'rgba(0,0,0,0.35)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  grad.addColorStop(0, 'rgba(255,255,255,0.75)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
   return new THREE.CanvasTexture(c);
@@ -99,6 +104,7 @@ export function mountRobot(section: HTMLElement) {
   const railButtons = [...section.querySelectorAll<HTMLButtonElement>('.rail button')];
   const leader = section.querySelector<SVGSVGElement>('.leader')!;
   const [line, dot, pulse] = [leader.querySelector('line')!, ...leader.querySelectorAll('circle')];
+  const halo = section.querySelector<HTMLElement>('.halo')!;
   const hint = section.querySelector<HTMLElement>('.hint')!;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sides = stops.map((_, i) => (i % 2 === 0 ? 'left' : 'right'));
@@ -161,6 +167,7 @@ export function mountRobot(section: HTMLElement) {
     hemisphere.groundColor.set(look.ground);
     hemisphere.intensity = look.hemisphere;
     floor.material.opacity = look.shadow;
+    floor.material.color.set(look.shadowColor);
     ring.material.color.copy(look.ring);
     ring.material.opacity = look.ringOpacity;
   };
@@ -245,9 +252,21 @@ export function mountRobot(section: HTMLElement) {
 
   let width = 0;
   let height = 0;
+  // Layout values that only change on resize, so frames do not have to read them.
+  let narrow = false;
+  let rem = 16;
+  let cardHeight = 0;
+  let scrollLength = 1;
   // Same condition as the card-below-the-robot layout in RobotShowcase.astro.
   const isNarrow = () => innerWidth <= 760 || (innerWidth <= 900 && innerHeight >= innerWidth);
+  const measure = () => {
+    narrow = isNarrow();
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    cardHeight = cards[0]?.offsetHeight ?? 0;
+    scrollLength = Math.max(1, scrollable());
+  };
   const resize = () => {
+    measure();
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     renderer.setSize(width, height, false);
@@ -255,15 +274,19 @@ export function mountRobot(section: HTMLElement) {
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(measure).observe(cards[0]);
+  addEventListener('resize', measure);
   resize();
 
   const state = { yaw: 0, distance: 1, offset: 0, target: new THREE.Vector3(0, 0.8, 0), dim: 0 };
   const goal = { yaw: 0, distance: 1, offset: 0, target: new THREE.Vector3(), dim: 0, active: -1 };
   let visible = false;
+  let request = 0;
+  let shownCard = -1;
   let last = performance.now();
 
   function readScroll() {
-    const p = clamp01(-section.getBoundingClientRect().top / Math.max(1, scrollable()));
+    const p = clamp01(-section.getBoundingClientRect().top / scrollLength);
     const s = p * (stops.length - 1);
     const i = Math.min(stops.length - 2, Math.floor(s));
     const g = smooth(clamp01((s - i - 0.3) / 0.4));
@@ -281,6 +304,8 @@ export function mountRobot(section: HTMLElement) {
   }
 
   function updateCards() {
+    if (goal.active === shownCard) return;
+    shownCard = goal.active;
     cards.forEach((card, i) => card.classList.toggle('on', i === goal.active));
     railButtons.forEach((button, i) => button.classList.toggle('on', i === goal.active));
   }
@@ -290,7 +315,7 @@ export function mountRobot(section: HTMLElement) {
   function updateLeader() {
     const stop = stops[goal.active];
     const card = cards[goal.active];
-    if (!stop?.part || !card || isNarrow()) {
+    if (!stop?.part || !card || narrow) {
       leader.classList.remove('on');
       return;
     }
@@ -315,7 +340,7 @@ export function mountRobot(section: HTMLElement) {
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (visible) requestAnimationFrame(frame);
+    if (visible) request = requestAnimationFrame(frame);
     if (!loaded) return;
 
     readScroll();
@@ -327,7 +352,6 @@ export function mountRobot(section: HTMLElement) {
     state.target.lerp(goal.target, k);
 
     const t = now / 1000;
-    const narrow = isNarrow();
     turntable.rotation.y = state.yaw + (reduceMotion ? 0 : Math.sin(t * 0.4) * 0.04);
     ring.scale.setScalar(1 + (reduceMotion ? 0 : Math.sin(t * 1.3) * 0.02));
 
@@ -335,9 +359,8 @@ export function mountRobot(section: HTMLElement) {
     const fitHeight = robotSize.y / 2 / halfTan;
     const fitWidth = (Math.max(robotSize.x, robotSize.z) * 0.6) / (halfTan * camera.aspect);
     // Fit the robot between the two-row nav and whatever sits below it: the stage edge, or the card when narrow.
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const top = (narrow ? 7 : 5.75) * rem;
-    const bottom = narrow ? height - 2 * rem - (cards[0]?.offsetHeight ?? 0) - rem / 2 : height - 1.5 * rem;
+    const bottom = narrow ? height - 2 * rem - cardHeight - rem / 2 : height - 1.5 * rem;
     const room = Math.max(bottom - top, height * 0.3);
     const baseDistance = Math.max(fitHeight * (height / room) * 1.14, narrow ? fitWidth * 1.1 : Math.max(fitHeight, fitWidth) * 1.25);
     // How far the middle of that room is above the middle of the stage.
@@ -347,12 +370,20 @@ export function mountRobot(section: HTMLElement) {
     camera.position.copy(aim).addScaledVector(VIEW_DIR, baseDistance * state.distance);
     camera.lookAt(aim);
     camera.setViewOffset(width, height, narrow ? 0 : -width * 0.17 * state.offset, lift, width, height);
+    halo.style.transform = `translateX(${narrow ? 0 : width * 0.17 * state.offset}px)`;
 
     const glow = 0.18 + (reduceMotion ? 0 : Math.sin(t * 3) * 0.04);
     const activeNames = stops[goal.active]?.part?.split(',') ?? [];
     for (const [name, part] of parts) {
-      part.weight = lerp(part.weight, activeNames.includes(name) ? 1 : 0, k);
-      const fade = look.fadeAmount * state.dim * (1 - part.weight);
+      const on = activeNames.includes(name) ? 1 : 0;
+      const weight = Math.abs(on - part.weight) < 0.001 ? on : lerp(part.weight, on, k);
+      const fade = look.fadeAmount * state.dim * (1 - weight);
+      // A highlighted part keeps being repainted for its pulse.
+      const still = !weight && !part.weight && part.look === look && Math.abs(fade - part.fade!) < 0.001;
+      part.weight = weight;
+      if (still) continue;
+      part.fade = fade;
+      part.look = look;
       part.materials.forEach((material, j) => {
         material.color.copy(part.baseColors[j]).lerp(look.fade, fade).lerp(HIGHLIGHT, part.weight);
         material.emissive.copy(HIGHLIGHT).multiplyScalar(glow * look.glow * part.weight);
@@ -372,7 +403,8 @@ export function mountRobot(section: HTMLElement) {
     visible = entry.isIntersecting;
     if (visible && !wasVisible) {
       last = performance.now();
-      requestAnimationFrame(frame);
+      cancelAnimationFrame(request);
+      request = requestAnimationFrame(frame);
     }
   }).observe(section);
 }

@@ -206,7 +206,7 @@ import { media } from '../data/media';
   }
 
   h1 {
-    font-size: clamp(3.4rem, 11vw, 8.5rem);
+    font-size: clamp(3.4rem, min(11vw, 19vh), 8.5rem);
     line-height: 0.9;
     letter-spacing: -0.035em;
     margin: 0 0 1.6rem;
@@ -394,6 +394,16 @@ import { media } from '../data/media';
   }
 
   /* On narrow windows the drawing takes the room left under the buttons, so it never runs into them. */
+  /* On wide but short windows the drawing moves under the video, clear of the text. */
+  @media (min-width: 1025px) and (max-height: 860px) {
+    .board {
+      left: 50%;
+      width: 50%;
+      bottom: 2.5rem;
+      height: 38vh;
+    }
+  }
+
   @media (max-width: 1024px) {
     .hero {
       display: flex;
@@ -455,10 +465,15 @@ import { media } from '../data/media';
   } else {
     let visible = true;
     let start = performance.now();
+    let request = 0;
+    const play = () => {
+      cancelAnimationFrame(request);
+      request = requestAnimationFrame(frame);
+    };
     new IntersectionObserver(([entry]) => {
       const was = visible;
       visible = entry.isIntersecting;
-      if (visible && !was) requestAnimationFrame(frame);
+      if (visible && !was) play();
     }).observe(board);
 
     function frame(now: number) {
@@ -469,8 +484,8 @@ import { media } from '../data/media';
       board.classList.toggle('planning', t > DRAW && t < DRAW + PLAN + WIPE);
       board.classList.toggle('wiping', wipe > 0 && wipe < 1);
       eraser.setAttribute('transform', `translate(${p.x} ${p.y})`);
-      if (visible) requestAnimationFrame(frame);
+      if (visible) request = requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    play();
   }
 </script>
