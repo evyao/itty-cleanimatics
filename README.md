@@ -9,7 +9,7 @@ Built with [Astro](https://astro.build) and [three.js](https://threejs.org). One
 
 ```bash
 npm install
-npm run dev      # http://localhost:4321/106a-finalproject-website/
+npm run dev      # http://localhost:4321/itty-cleanimatics/
 npm run build    # static site in dist/
 ```
 
@@ -23,4 +23,4 @@ npm run build    # static site in dist/
 
 ## Deploy
 
-Live at https://twistyyb.github.io/106a-finalproject-website/. Every push to `main` builds and publishes the site, so run `git pull` before you start and `npm run build` before you push.
+Live at https://twistyyb.github.io/itty-cleanimatics/. Every push to `main` builds and publishes the site, so run `git pull` before you start and `npm run build` before you push.
