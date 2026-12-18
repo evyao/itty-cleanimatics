@@ -65,7 +65,9 @@ const groups: [string, [string, string][]][] = [
     transition: transform var(--dur) var(--ease-spring);
   }
 
-  .nav.shown {
+  .nav.shown,
+  .nav.peek,
+  .nav:focus-within {
     transform: none;
   }
 
@@ -276,6 +278,17 @@ const groups: [string, [string, string][]][] = [
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
   onScroll();
+
+  // On the landing screen the bar is hidden; a mouse near the top edge brings it down.
+  addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse') return;
+      nav.classList.toggle('peek', e.clientY < (nav.classList.contains('peek') ? nav.offsetHeight + 16 : 64));
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('pointerleave', () => nav.classList.remove('peek'));
 
   nav.querySelector('.theme')!.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

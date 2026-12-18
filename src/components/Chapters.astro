@@ -29,6 +29,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
   </ol>
   <div class="screen">
     <video data-src={asset(`media/video/${video}.mp4`)} poster={asset(`media/video/${video}.jpg`)} muted loop playsinline preload="none" tabindex="0" aria-label={`${title}. Press Enter or Space to play or pause.`}></video>
+    <canvas aria-hidden="true"></canvas>
     <p class="badge" aria-hidden="true">{speed}× <span data-clock>0:00</span> / {clock(length)}</p>
   </div>
 </figure>
@@ -48,6 +49,24 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     // On the first viewing only, a stage with a preview length cuts to the next one once it has played that long.
     // Picking a stage, or reaching a stage without a preview length, hands over to normal playback.
     let touring = true;
+    // A cut crossfades: the last frame is held on top of the video and faded out once the seek has landed.
+    const still = root.querySelector('canvas')!;
+    const cutTo = (time: number) => {
+      still.width = video.videoWidth;
+      still.height = video.videoHeight;
+      still.getContext('2d')!.drawImage(video, 0, 0);
+      still.style.transition = 'none';
+      still.style.opacity = '1';
+      video.addEventListener(
+        'seeked',
+        () => {
+          still.style.transition = '';
+          still.style.opacity = '0';
+        },
+        { once: true },
+      );
+      video.currentTime = time;
+    };
     const skip = () => {
       if (!touring || video.seeking) return;
       const t = video.currentTime;
@@ -57,7 +76,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       });
       const cut = buttons[i].dataset.skip;
       if (cut === undefined) touring = false;
-      else if (t >= Number(cut)) video.currentTime = Number(buttons[i + 1].dataset.at);
+      else if (t >= Number(cut)) cutTo(Number(buttons[i + 1].dataset.at));
     };
 
     let shown = -1;
@@ -158,6 +177,17 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     border-radius: 0.8rem;
     background: #000;
     cursor: pointer;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.8rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 450ms ease;
   }
 
   .badge {
