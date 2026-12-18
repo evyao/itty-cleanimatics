@@ -47,3 +47,19 @@ export function makeEraser() {
   }
   return eraser;
 }
+
+// Pitches the right gripper down about its wrist, as in a wiping run, and seats the eraser between the fingertips.
+export function holdEraser(model: THREE.Object3D) {
+  const gripper = model.getObjectByName('gripper_right');
+  if (!gripper) return;
+  const wrist = new THREE.Vector3(-0.385, 0.97, 0.41);
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.85, 0, -0.52).normalize(), THREE.MathUtils.degToRad(55));
+  gripper.position.copy(wrist).sub(wrist.clone().applyQuaternion(pitch));
+  gripper.quaternion.copy(pitch);
+  const tips = new THREE.Vector3(-0.327, 0.95, 0.525).sub(wrist).applyQuaternion(pitch).add(wrist);
+  const eraser = makeEraser();
+  eraser.position.set(tips.x, tips.y - 0.036, tips.z);
+  eraser.rotation.y = Math.atan2(0.52, 0.85);
+  model.add(eraser);
+  gripper.attach(eraser);
+}

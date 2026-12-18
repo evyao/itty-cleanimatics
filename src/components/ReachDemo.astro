@@ -1,16 +1,15 @@
 <div class="reach-demo" data-reveal>
-  <p class="who" data-who aria-live="polite">Running pre-planned trajectory</p>
   <div class="panes">
     <figure data-mode="whole">
       <figcaption><strong>Whole body</strong><span class="status" data-status>Base parked</span></figcaption>
-      <canvas aria-label="Side view with the base free to move. Drag or click to set the hand target."></canvas>
+      <canvas aria-label="Side view with the base free to move. The hand follows your pointer."></canvas>
     </figure>
     <figure data-mode="locked">
       <figcaption><strong>Base locked</strong><span class="status" data-status>Base parked</span></figcaption>
-      <canvas aria-label="Side view with the base fixed. Drag or click to set the hand target."></canvas>
+      <canvas aria-label="Side view with the base fixed. The hand follows your pointer."></canvas>
     </figure>
   </div>
-  <p class="foot">Click or drag in either view; both get the same target. The plan returns 5 s after you let go. This is a simplified side view, and driving under the table edge was not run on the robot.</p>
+  <p class="foot">Move your mouse over either view. Simplified side view; driving under the table was not run on the robot.</p>
 </div>
 
 <style>
@@ -23,23 +22,6 @@
     /* Narrower in a short window, so both views fit on screen. */
     max-width: max(44rem, 135svh);
     margin: 2rem auto;
-  }
-
-  .who {
-    width: max-content;
-    max-width: 100%;
-    margin: 0 auto 0.9rem;
-    padding: 0.4rem 1.1rem;
-    border-radius: 99px;
-    border: 2px solid var(--accent);
-    color: var(--accent);
-    font-weight: 700;
-    text-align: center;
-  }
-
-  .who.you {
-    background: var(--accent);
-    color: #fff;
   }
 
   .panes {
@@ -95,11 +77,7 @@
     border-radius: 0.8rem;
     background: var(--bg);
     touch-action: none;
-    cursor: grab;
-  }
-
-  canvas.dragging {
-    cursor: grabbing;
+    cursor: crosshair;
   }
 
   .foot {

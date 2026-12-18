@@ -4,7 +4,11 @@ import { asset } from '../lib/asset';
 // Times are seconds in the full-length run; the video shown is that run sped up by `speed`.
 const { video, speed, length, chapters, title, note } = Astro.props;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? length }));
+const stages = chapters.map((c, i) => {
+  const end = chapters[i + 1]?.at ?? length;
+  // `shown` is how much of the stage the first viewing plays.
+  return { ...c, end, shown: c.preview ?? end - c.at };
+});
 ---
 
 <figure class="run" data-reveal data-speed={speed}>
@@ -12,10 +16,10 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     <h3>{title}</h3>
     <span>{note}</span>
   </figcaption>
-  <ol>
+  <ol class="tour">
     {
       stages.map((s, i) => (
-        <li class:list={{ on: i === 0 }}>
+        <li class:list={{ on: i === 0 }} style={`--w: ${s.end - s.at}; --shown: ${s.shown}`}>
           <button type="button" data-skip={s.preview ? (s.at + s.preview) / speed : undefined} data-at={s.at / speed} data-end={s.end / speed} aria-current={i === 0 ? 'step' : undefined} aria-label={`Stage ${i + 1} of ${stages.length}: ${s.title}`}>
             <span class="label">
               <b>{String(i + 1).padStart(2, '0')}</b>
@@ -67,10 +71,6 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       );
       video.currentTime = time;
     };
-    const glide = (fill: HTMLElement) => {
-      fill.style.transition = 'transform var(--fade) ease';
-      setTimeout(() => (fill.style.transition = ''), 500);
-    };
     const skip = () => {
       if (!touring || video.seeking) return;
       const t = video.currentTime;
@@ -80,16 +80,18 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       });
       const cut = buttons[i].dataset.skip;
       if (cut === undefined) touring = false;
-      else if (t >= Number(cut)) {
-        glide(fills[i]);
-        cutTo(Number(buttons[i + 1].dataset.at));
-      }
+      else if (t >= Number(cut)) cutTo(Number(buttons[i + 1].dataset.at));
     };
 
+    const bar = root.querySelector('ol')!;
     let shown = -1;
+    let previous = 0;
     // Drawn every frame, not on `timeupdate` (about 4 per second), so the bar moves smoothly.
     const draw = () => {
       const t = video.currentTime;
+      // The first viewing is over once the video comes round again.
+      if (!touring && t < previous - 1) bar.classList.remove('tour');
+      previous = t;
       const real = Math.floor(t * speed);
       const text = `${Math.floor(real / 60)}:${String(real % 60).padStart(2, '0')}`;
       if (clock.textContent !== text) clock.textContent = text;
@@ -100,7 +102,8 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
       });
       buttons.forEach((button, i) => {
         const from = Number(button.dataset.at);
-        const to = Number(button.dataset.end);
+        // On the tour a stage that cuts early fills its bar over just the part that plays.
+        const to = Number((touring && button.dataset.skip) || button.dataset.end);
         fills[i].style.transform = `scaleX(${Math.min(1, Math.max(0, (t - from) / (to - from)))})`;
       });
       if (current === shown) return;
@@ -140,6 +143,8 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     for (const button of buttons)
       button.addEventListener('click', () => {
         touring = false;
+        bar.classList.remove('tour');
+        previous = 0;
         load();
         video.currentTime = Number(button.dataset.at);
         video.play().catch(() => {});
@@ -227,11 +232,16 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
     padding: 0;
   }
 
-  /* Four equal columns: a short name each, whatever the stage's length. */
+  /* Width follows each stage's length, or on the first viewing the time it is shown, but never clips a name. */
   li {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: var(--w) 1 0;
+    min-width: max-content;
+    transition: flex-grow var(--dur) var(--ease-out);
     margin: 0;
+  }
+
+  .tour li {
+    flex-grow: var(--shown);
   }
 
   button {
@@ -323,6 +333,7 @@ const stages = chapters.map((c, i) => ({ ...c, end: chapters[i + 1]?.at ?? lengt
   }
 
   @media (prefers-reduced-motion: reduce) {
+    li,
     .label,
     .track {
       transition: none;

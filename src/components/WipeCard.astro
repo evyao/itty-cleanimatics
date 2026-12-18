@@ -1,0 +1,188 @@
+---
+import { catHead } from '../data/cat';
+
+type Point = [number, number];
+// Cat outline coordinates to board coordinates.
+const place = ([x, y]: Point): Point => [500 + (x - 306) * 0.9, 58 + (y - 188) * 0.9];
+
+// Turns a path made of M, L and C commands into points about 8 units apart.
+const sample = (d: string) => {
+  const points: Point[] = [];
+  for (const [, command, args] of d.matchAll(/([MLC])([^MLC]+)/g)) {
+    const n = args.trim().split(/[ ,]+/).map(Number);
+    const to: Point[] = [];
+    for (let i = 0; i < n.length; i += 2) to.push(place([n[i], n[i + 1]]));
+    const from = points[points.length - 1];
+    if (command === 'M') points.push(to[0]);
+    else {
+      const c = command === 'L' ? [from, from, to[0], to[0]] : [from, ...to];
+      const steps = Math.ceil(Math.hypot(c[3][0] - from[0], c[3][1] - from[1]) / 8);
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const w = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+        points.push([0, 1].map((axis) => w.reduce((sum, wi, j) => sum + wi * c[j][axis], 0)) as Point);
+      }
+    }
+  }
+  return points;
+};
+
+const radius = 17;
+const pitch = 26;
+const strokes = [catHead].map((d) => {
+  const line = sample(d);
+  const scrub: string[] = [];
+  let s = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (i) s += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+    for (let k = 0; k < 6; k++) {
+      if (i === line.length - 1 && k) break;
+      const f = k / 6;
+      const [x0, y0] = line[i];
+      const [x1, y1] = line[Math.min(i + 1, line.length - 1)];
+      const phase = ((s + Math.hypot(x1 - x0, y1 - y0) * f) / pitch) * Math.PI * 2;
+      const x = x0 + (x1 - x0) * f + radius * Math.cos(phase);
+      const y = y0 + (y1 - y0) * f + radius * Math.sin(phase);
+      scrub.push(`${scrub.length ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+  }
+  const ink = line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  // The route is cut into short pieces so each can fade once the eraser has passed it.
+  const points = scrub.map((c) => c.slice(1).split(',').map(Number));
+  const along = [0];
+  for (let i = 1; i < points.length; i++) along.push(along[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  const total = along[along.length - 1];
+  const pieces = [];
+  for (let i = 0; i < points.length - 1; i += 24) {
+    const end = Math.min(points.length - 1, i + 24);
+    pieces.push({ d: `M${points.slice(i, end + 1).join(' L')}`, end: along[end] / total });
+  }
+  return { ink, scrub: scrub.join(' '), pieces };
+});
+---
+
+<figure class="card wipe-card" aria-hidden="true">
+  <canvas class="user-ink"></canvas>
+  <canvas class="user-route"></canvas>
+  <svg class="board" viewBox="216 7 569 320" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <mask id="hero-wipe" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="340">
+        <rect width="1000" height="340" fill="white"></rect>
+        {strokes.map((st) => <path class="wipe-mask" d={st.scrub} fill="none" stroke="black" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />)}
+      </mask>
+    </defs>
+    <g class="cat">
+      <g mask="url(#hero-wipe)">
+        {strokes.map((st) => <path class="ink" d={st.ink} fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />)}
+      </g>
+      {strokes.flatMap((st) => st.pieces.map((p) => <path class="trace" d={p.d} data-end={p.end} fill="none" />))}
+    </g>
+    <g class="eraser">
+      <path class="felt" d="M0-46C15-34 27-10 26 14 25 36 14 46 0 41-14 46-25 36-26 14-27-10-15-34 0-46Z"></path>
+      <path class="body" d="M0-41C13-30 23-9 22 13 21 32 12 40 0 35-12 40-21 32-22 13-23-9-13-30 0-41Z"></path>
+      <path class="grip" d="M-3-31C-14-19-18-4-17 14-13 2-8-8 1-20 3-25 1-30-3-31Z"></path>
+      <path class="ridge" d="M-10 33C-13 14-8-1 0-4 8-1 13 14 10 33"></path>
+    </g>
+  </svg>
+  <div class="pad"></div>
+</figure>
+
+<style>
+  .wipe-card {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 569 / 320;
+  }
+
+  canvas,
+  .board,
+  .pad {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  canvas,
+  .board {
+    pointer-events: none;
+  }
+
+  .pad {
+    cursor: crosshair;
+  }
+
+  .full .pad {
+    cursor: not-allowed;
+  }
+
+  canvas,
+  .cat {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  canvas,
+  .drawing .cat {
+    opacity: 0;
+  }
+
+  .drawing canvas {
+    opacity: 1;
+  }
+
+  .ink {
+    stroke: var(--ink);
+  }
+
+  .trace {
+    stroke: rgba(var(--accent-rgb), 0.45);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 5;
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+
+  .planning .trace {
+    opacity: 1;
+  }
+
+  .planning .trace.passed {
+    opacity: 0;
+  }
+
+  .eraser {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .wiping .eraser {
+    opacity: 1;
+  }
+
+  .eraser.flying {
+    opacity: 1;
+    transition: none;
+  }
+
+  .eraser .felt {
+    fill: #c9ccd2;
+    stroke: #8d929b;
+    stroke-width: 1.5;
+  }
+
+  .eraser .body {
+    fill: #1d3f96;
+  }
+
+  .eraser .grip {
+    fill: #8a9099;
+  }
+
+  .eraser .ridge {
+    fill: none;
+    stroke: #3a5cb8;
+    stroke-width: 2.5;
+  }
+</style>
+
+<script src="../scripts/wipe-card.ts"></script>

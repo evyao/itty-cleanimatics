@@ -37,7 +37,7 @@ const runSteps = [
         <h2 data-reveal>Overview</h2>
         <Chapters
           title="A full run-through"
-          note="A teammate draws a line; the robot drives up and wipes it off, moving base and arm together."
+          note="We draw a line. The robot drives up and wipes it off."
           video={media.demo}
           speed={6}
           length={216}
@@ -114,17 +114,17 @@ const runSteps = [
         </div>
         <div class="grid-3 stages">
           <div data-reveal style="--i: 0">
-            <Media kind="image" slug="pipeline-106a-2" caption="Four AprilTags locate the mat." ratio="960 / 660" />
+            <Media kind="image" slug="pipeline-106a-2" caption="Four AprilTags locate the mat" ratio="960 / 660" />
             <h3>Sensing</h3>
             <ul><li>Camera finds table and ink</li><li>Encoders and odometry give pose</li><li>Camera corrects drift</li></ul>
           </div>
           <div data-reveal style="--i: 1">
-            <Media kind="image" slug="pipeline-106a-9" caption="The planned scrub path for 106A." ratio="960 / 660" />
+            <Media kind="image" slug="pipeline-106a-9" caption="Scrub path for 106A" ratio="960 / 660" />
             <h3>Planning</h3>
             <ul><li>Timed hand path along the ink</li><li>One QP for base and arms</li><li>Base path is a soft cost</li></ul>
           </div>
           <div data-reveal style="--i: 2">
-            <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="The robot erasing 106A." badge="Robot · 6×" ratio="960 / 660" />
+            <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="Erasing 106A" badge="Robot · 6×" ratio="960 / 660" />
             <h3>Actuation</h3>
             <ul><li>Joint and base commands, 100 Hz</li><li>Solver fault: arms hold still</li><li>Operator GO and E-stop</li></ul>
           </div>
@@ -171,9 +171,9 @@ const runSteps = [
           <li><strong>Result</strong> both hands stay on target while the robot drives.</li>
         </ol>
         <div class="compare" data-reveal>
-          <div><p class="tag">Before</p><Media slug={media.fixedBaseDrag} caption="The base is fixed." badge="Sim" /></div>
+          <div><p class="tag">Before</p><Media slug={media.fixedBaseDrag} caption="Base fixed" badge="Sim" /></div>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="after"><p class="tag">After</p><Media slug={media.wholeBodyDrag} caption="The base moves with the hands." badge="Sim" /></div>
+          <div class="after"><p class="tag">After</p><Media slug={media.wholeBodyDrag} caption="Base follows the hands" badge="Sim" /></div>
         </div>
         <h3 data-reveal>When is the base allowed to move?</h3>
         <p class="prose" data-reveal>Parked, the base carries a very high cost in the QP (weight 6000). Once engaged, that weight drops to about 4.5 and the base follows at up to 0.3 m/s. It engages when any of these is true:</p>
@@ -198,7 +198,7 @@ const runSteps = [
         <h3 data-reveal>Try it for yourself</h3>
         <ReachDemo />
         <h3 data-reveal>Testing it: wiping around a table</h3>
-          <Media slug={media.simLap} caption="Full lap in simulation: 98.5% coverage, no faults." badge="Sim · 10×" />
+          <Media slug={media.simLap} caption="Full lap: 98.5% coverage, no faults" badge="Sim · 10×" />
         <div class="table-scroll" data-reveal>
           <table>
             <thead><tr><th>Simulation test</th><th>Result</th></tr></thead>
@@ -220,7 +220,7 @@ const runSteps = [
         <p class="eyebrow" data-reveal>Implementation</p>
         <h2 data-reveal>Table sensing</h2>
         <div class="grid-2">
-          <Media kind="image" slug="slide-aruco-tags-detected" caption="Four tags found around 106A." ratio="16 / 9" badge="Head camera" />
+          <Media kind="image" slug="slide-aruco-tags-detected" caption="All four tags found" ratio="16 / 9" badge="Head camera" />
           <figure class="pose" data-reveal>
             <svg viewBox="0 0 320 180" role="img" aria-label="Sensed table: 1.10 m ahead, 5 cm left, turned 0.7 degrees, 0.72 m high">
               <g transform="translate(150 52) rotate(-3)"><rect x="-70" y="-40" width="140" height="80" class="mat" /></g>
@@ -236,7 +236,7 @@ const runSteps = [
         </div>
         <h3 data-reveal>Camera intrinsics</h3>
         <div class="grid-2">
-          <Media kind="image" slug="calib-charuco" caption="Calibrating with a ChArUco board." ratio="16 / 9" />
+          <Media kind="image" slug="calib-charuco" caption="ChArUco calibration" ratio="16 / 9" />
           <div data-reveal>
             <div class="table-scroll">
               <table>
@@ -260,10 +260,10 @@ const runSteps = [
         <h2 data-reveal>Initial roadblock: base rotation and drift</h2>
         <p class="lede" data-reveal>Wiping forces turned the base. The wheels did not move, so odometry reported no error and the robot hit the table.</p>
         <div class="feature">
-          <Media kind="image" slug="drift-angle" caption="The table’s angle in view, before and after one wipe pass." ratio="1600 / 631" />
+          <Media kind="image" slug="drift-angle" caption="Table angle before and after one pass" ratio="1600 / 631" />
         </div>
         <div class="feature">
-          <Media slug={media.turningFail} caption="Head camera: the base turns while wiping." badge="Robot · failure" />
+          <Media slug={media.turningFail} caption="The base turns mid-wipe" badge="Robot · failure" />
         </div>
       </div>
     </section>
@@ -284,8 +284,8 @@ const runSteps = [
           <span>pose<sub>IK</sub> = C · T<sub>odom</sub></span>
         </div>
         <div class="pair">
-          <Media slug="real-3row-wipe-external-6x" full="real-3row-wipe-external" caption="With correction on: a full sweep of three rows of circles." badge="Robot · 6×" />
-          <Media slug="real-odometry-correction-push-cut" caption="We turn the base by hand; the robot corrects." badge="Robot" />
+          <Media slug="real-3row-wipe-external-6x" full="real-3row-wipe-external" caption="Correction on: three full rows" badge="Robot · 6×" />
+          <Media slug="real-odometry-correction-push-cut" caption="We turn it by hand; it corrects" badge="Robot" />
         </div>
       </div>
     </section>
@@ -296,8 +296,8 @@ const runSteps = [
         <h2 data-reveal>Stroke-tracked cleaning</h2>
         <p class="lede" data-reveal>People rarely fill the whole board, so a fixed path wastes effort. We wipe only where the marks are.</p>
         <div class="grid-2">
-          <Media kind="image" slug="pipeline-106a-9" caption="106A found, with the planned path." ratio="16 / 9" contain />
-          <Media slug="real-106a-clean-8x-head-camera" caption="Head camera: erasing it." badge="Robot · 8×" ratio="16 / 9" contain />
+          <Media kind="image" slug="pipeline-106a-9" caption="106A found and planned" ratio="16 / 9" contain />
+          <Media slug="real-106a-clean-8x-head-camera" caption="Erasing it" badge="Robot · 8×" ratio="16 / 9" contain />
         </div>
         <h3 data-reveal>How the robot finds the line</h3>
         <div class="nine four">
@@ -315,10 +315,10 @@ const runSteps = [
         <p class="note" data-reveal>The joined path is the one the robot ran on 10 Dec. A closed loop is entered and then overlapped; between strokes and letters the eraser stays down.</p>
         <h3 data-reveal>The whole pipeline on the robot</h3>
         <div class="feature">
-          <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="Sense, plan, approach, scrub and return. Open for the full run." badge="Robot · 6×" />
+          <Media slug="real-106a-letters-wipe-external-6x" full="real-106a-letters-wipe-external" caption="The full run, sense to return" badge="Robot · 6×" />
         </div>
         <div class="feature">
-          <Media kind="image" slug="coverage-106a" caption="Before and after, compared from head-camera video: 98% of the marked area cleared." ratio="3299 / 708" />
+          <Media kind="image" slug="coverage-106a" caption="Before and after: 98% cleared" ratio="3299 / 708" />
         </div>
         <div class="table-scroll" data-reveal>
           <table>
@@ -348,14 +348,14 @@ const runSteps = [
             </tbody>
           </table>
         </div>
-        <p class="note" data-reveal>As estimated by the robot’s joint encoders and odometry.</p>
+        <p class="note" data-reveal>Estimated from joint encoders and odometry.</p>
         <h3 data-reveal>In simulation: clear, wipe, put back</h3>
         <div class="feature">
-          <Media slug="sim-pick-while-wiping" caption="Simulation: the left arm lifts a block out of the path and holds it while the right arm wipes underneath, then puts it back." badge="Sim · 4×" />
+          <Media slug="sim-pick-while-wiping" caption="Left arm moves the block while the right keeps wiping" badge="Sim · 4×" />
         </div>
         <h3 data-reveal>On the real robot: the pickup</h3>
         <div class="portrait">
-          <Media slug="real-left-pickup-2x-sdr" caption="Real robot: the left arm lifts the block off the drawn line while the right arm holds the eraser still." badge="Robot · 2×" ratio="3 / 4" />
+          <Media slug="real-left-pickup-2x-sdr" caption="Left arm lifts the block; right arm holds still" badge="Robot · 2×" ratio="3 / 4" />
         </div>
         <p class="prose" data-reveal>We integrated the custom grippers’ driver into our system, but a gripper was faulty and the camera’s 3D pose estimate, without depth, was not good enough. In the time we had, the left arm picks up one cylinder while the right arm holds still.</p>
       </div>

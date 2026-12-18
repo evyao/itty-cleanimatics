@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { makeEraser } from './eraser';
+import { holdEraser } from './eraser';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { RobotStop } from '../data/robot';
 
@@ -189,20 +189,7 @@ export function mountRobot(section: HTMLElement) {
     section.dataset.model!,
     (gltf) => {
       const model = gltf.scene;
-      const gripper = model.getObjectByName('gripper_right');
-      if (gripper) {
-        // Pitch the right gripper down about its wrist, as in a wiping run, and seat the eraser between the fingertips.
-        const wrist = new THREE.Vector3(-0.385, 0.97, 0.41);
-        const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.85, 0, -0.52).normalize(), THREE.MathUtils.degToRad(55));
-        gripper.position.copy(wrist).sub(wrist.clone().applyQuaternion(pitch));
-        gripper.quaternion.copy(pitch);
-        const tips = new THREE.Vector3(-0.327, 0.95, 0.525).sub(wrist).applyQuaternion(pitch).add(wrist);
-        const eraser = makeEraser();
-        eraser.position.set(tips.x, tips.y - 0.036, tips.z);
-        eraser.rotation.y = Math.atan2(0.52, 0.85);
-        model.add(eraser);
-        gripper.attach(eraser);
-      }
+      holdEraser(model);
       robotBox.setFromObject(model);
       const center = robotBox.getCenter(new THREE.Vector3());
       model.position.set(-center.x, -robotBox.min.y, -center.z);

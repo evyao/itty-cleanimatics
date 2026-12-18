@@ -20,7 +20,8 @@ const HOME_X = 1.45; // where the locked base stands: it reaches the front of th
 
 // The planned run: small back-and-forth strokes that start at the front of the table and work toward the back.
 const LOOP_S = 16;
-const RESUME_MS = 5000;
+// How long after the pointer goes before the planned sweep takes over again.
+const RESUME_MS = 800;
 
 function planTarget(t: number): P {
   const phase = t % LOOP_S;
@@ -30,7 +31,6 @@ function planTarget(t: number): P {
 }
 
 export function mountReachDemo(root: HTMLElement) {
-  const who = root.querySelector<HTMLElement>('[data-who]')!;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const panes = [...root.querySelectorAll<HTMLElement>('figure[data-mode]')].map((figure) => {
     const canvas = figure.querySelector('canvas')!;
@@ -46,7 +46,7 @@ export function mountReachDemo(root: HTMLElement) {
 
   // One target, drawn in both panes.
   let target: P = planTarget(0);
-  let dragging = false;
+  let held = false;
   let lastInteraction = -Infinity;
   let planStart = performance.now();
   let visible = false;
@@ -199,9 +199,7 @@ export function mountReachDemo(root: HTMLElement) {
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const yours = dragging || now - lastInteraction < RESUME_MS;
-    setText(who, yours ? 'Under your control' : reduceMotion ? 'Click or drag to move the target' : 'Running pre-planned trajectory');
-    who.classList.toggle('you', yours);
+    const yours = held || now - lastInteraction < RESUME_MS;
     if (yours) planStart = now;
     else if (!reduceMotion) {
       // Ease from wherever the visitor left the target back to the start of the plan.
@@ -231,26 +229,27 @@ export function mountReachDemo(root: HTMLElement) {
         y: Math.max(TABLE.top + 0.015, Math.min(VIEW.h - 0.05, y)),
       };
     };
+    // The hand follows a mouse as soon as it is over either view; a finger drags it.
     const move = (event: PointerEvent) => {
-      lastInteraction = performance.now();
+      held = true;
       target = pointer(event);
     };
+    const release = () => {
+      held = false;
+      lastInteraction = performance.now();
+    };
     canvas.addEventListener('pointerdown', (event) => {
-      dragging = true;
-      canvas.classList.add('dragging');
       canvas.setPointerCapture(event.pointerId);
       move(event);
     });
     canvas.addEventListener('pointermove', (event) => {
-      if (dragging) move(event);
+      if (event.pointerType === 'mouse' || held) move(event);
     });
-    const release = () => {
-      dragging = false;
-      lastInteraction = performance.now();
-      canvas.classList.remove('dragging');
-    };
-    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointerleave', release);
     canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'mouse') release();
+    });
   }
 
   const resizer = new ResizeObserver(resize);
