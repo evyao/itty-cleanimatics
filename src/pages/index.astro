@@ -99,7 +99,39 @@ const runSteps = [
             <p>Uses the sensor we already had, instead of motion capture. Needs the tags in view.</p>
           </div>
         </div>
-        <p class="prose" data-reveal><strong>Robustness:</strong> bad tag sightings are rejected. <strong>Safety:</strong> the lift is braked, the base is capped at 0.15 m/s and late commands stop the robot. <strong>Efficiency:</strong> a simulated lap takes 357 s against 451 s for stopping to wipe.</p>
+        <h3 data-reveal>Trade-offs we made</h3>
+        <div class="grid-3 three tradeoffs">
+          <div class="card" data-reveal style="--i: 0">
+            <h3>1. One camera, not stereo depth</h3>
+            <p><strong>Chose:</strong> the ZED’s stereo depth needs its SDK and an NVIDIA GPU, and our desktop has an AMD GPU. So we read the ZED’s left image as an ordinary webcam and got distance from AprilTags of known size.</p>
+            <p><strong>Gained:</strong> no camera SDK and no GPU, so everything runs on the CPU. The calibration is one we fully understand: images reproject with 0.28 px average error.</p>
+            <p><strong>Cost:</strong> on the robot, the table height measured from the tags came out about 3.5 cm too high (in simulation the same method was within 3–5 mm). So we tape-measured the table height and found the eraser’s touch height by hovering it over the mat on the day. Stereolabs specifies the ZED 2i’s depth error as under 1% of distance up to 3 m, about 1 cm at 1 m, so stereo would likely still have needed that step.</p>
+          </div>
+          <div class="card" data-reveal style="--i: 1">
+            <h3>2. Tags for where, colour for what</h3>
+            <p><strong>Chose:</strong> four AprilTags on the mat’s corners give its position and heading. Colour finds the ink to clean and the objects to pick up.</p>
+            <p><strong>Gained:</strong> tags are cheap to detect on a CPU, each corner is known by its ID, and they give rotation as well as position. The same tags later correct drift.</p>
+            <p><strong>Cost:</strong> every surface must be tagged and its tags measured, and the tags must stay in view. Colour is fragile to glare, creases and the eraser itself, so we kept adding filters.</p>
+          </div>
+          <div class="card" data-reveal style="--i: 2">
+            <h3>3. Fast odometry, slow camera, no force sensor</h3>
+            <p><strong>Chose:</strong> the solver runs on wheel odometry, updated 100 times a second. The camera only nudges that pose, by at most 1 cm and 1° per second. Contact is set by position: the hand is commanded to the touch height found by a hover calibration on the day, plus an extra push below it, and the joints’ stiffness supplies the pressing force.</p>
+            <p><strong>Gained:</strong> one bad camera frame can’t jerk the arm, control never waits for vision, and no extra hardware is needed.</p>
+            <p><strong>Cost:</strong> real drift takes seconds to remove, and correction pauses when the arm blocks the tags. How well it cleans depends on that push, and nothing measures the force. On the robot, tracing a marker line with the eraser commanded 30 mm below its touch height cleared 100% of the line; at 15 mm it cleared 26%.</p>
+          </div>
+        </div>
+        <h3 data-reveal>How these choices hold up</h3>
+        <div class="table-scroll holdup" data-reveal>
+          <table>
+            <thead><tr><th></th><th>What helps</th><th>Where it falls short</th></tr></thead>
+            <tbody>
+              <tr><th>Robustness</th><td data-label="What helps">A tag sighting is thrown out if fewer than 2 tags are seen, the tags don’t match the mat’s known shape to within 3 cm, or the table seems to have jumped more than 10 cm or 5° since the last sighting. The camera is reopened after USB dropouts. If the solver fails, the arms hold still.</td><td data-label="Where it falls short">Height from one camera is not accurate enough for contact. When the arm blocks the tags, correction pauses; if the base drifts more than 10 cm while they are blocked, every later sighting looks like a jump and is thrown out. Ink detection is tuned to this mat, these pens and this lighting.</td></tr>
+              <tr><th>Durability</th><td data-label="What helps">Slower 6 s strokes keep every joint under its speed limit. The planned base path stays clear of the table (the hard keep-out constraint ran only in simulation). The lift is braked.</td><td data-label="Where it falls short">No force sensing: once the eraser touches, the joints’ stiffness sets how hard it presses, so a touch height calibrated too low would push the arm harder into the table and strain the joint motors.</td></tr>
+              <tr><th>Efficiency</th><td data-label="What helps">Everything runs on the CPU. In simulation, wiping all the way around a 0.5 × 2.0 m table took 357 s when the base kept driving while the arm wiped, against 451 s when the robot stopped, wiped what it could reach, then drove to the next spot. Stroke tracking wipes only where there is ink.</td><td data-label="Where it falls short">Each new surface needs tags, tape measurements and a touch calibration. The control loop ran 78–84 times a second in arm-only robot runs, short of its target of 100.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose" data-reveal><strong>Safety:</strong> the lift is braked, the base is capped at 0.15 m/s, the robot stops if commands arrive late, and a person stays on the E-stop.</p>
       </div>
     </section>
 
@@ -148,7 +180,7 @@ const runSteps = [
                 <tr><th>Compute</th><td>Team desktop (Ryzen 9 PRO 8945HS, no NVIDIA GPU), wired Ethernet to the robot.</td></tr>
                 <tr><th>Safety</th><td>Physical E-stop on the base, one person on it for every run.</td></tr>
                 <tr><th>Mat</th><td>White writable mat, 62 × 43 cm, four 10 cm AprilTag 36h11 tags in its corners.</td></tr>
-                <tr><th>Table</th><td>Adjustable table, set and taped to 0.722 m.</td></tr>
+                <tr><th>Table</th><td>Adjustable table, set to 0.730 m (28¾ in) by tape measure.</td></tr>
                 <tr><th>Eraser</th><td>Whiteboard eraser taped into the right gripper; 11.5 × 6 cm pad.</td></tr>
                 <tr><th>Calibration</th><td>Printed ChArUco board (7×5, 33.5 mm squares) and one AprilTag on the floor.</td></tr>
                 <tr><th>Built</th><td>No custom mechanical parts in the final demo. Printed tags and boards; a 3D-printed tube for the pick.</td></tr>
@@ -676,6 +708,15 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
     .three, .mvp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .mvp h3 { margin: 0.9rem 0 0.4rem; }
+  .tradeoffs { gap: 1rem; margin-bottom: 2.5rem; }
+  .tradeoffs .card h3 { margin-top: 0; }
+  #design .table-scroll tbody th { width: 8rem; }
+  @media (max-width: 640px) {
+    .holdup thead { display: none; }
+    #design .holdup tr, #design .holdup tbody th, #design .holdup td { display: block; width: auto; }
+    .holdup tbody th { padding-top: 1.25rem; }
+    .holdup td::before { content: attr(data-label); display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+  }
   .mvp p { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.92rem; }
   .mvp p strong { color: var(--ink); }
   .criteria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 1.5rem 0 2rem; }
