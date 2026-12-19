@@ -659,7 +659,9 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
   .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 46rem) { .stages { grid-template-columns: minmax(0, 1fr); } }
   .three { margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr); }
-  .hard { gap: 1.25rem; align-items: stretch; margin-top: 1.5rem; }
+  .hard { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: stretch; margin-top: 1.5rem; }
+  @media (max-width: 64rem) { .hard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .hard { grid-template-columns: minmax(0, 1fr); } }
   #conclusion .grid-2 { margin-top: 3rem; }
   @media (min-width: 641px) {
     #conclusion .table-scroll th:first-child { width: 13rem; }
