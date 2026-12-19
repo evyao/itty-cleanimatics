@@ -51,10 +51,15 @@ const runSteps = [
         <div class="grid-3 three">
           <div class="card" data-reveal style="--i: 0"><Icon name="target" /><h3>Goal</h3><p>One controller that moves the base and both arms together.</p></div>
           <div class="card" data-reveal style="--i: 1"><Icon name="bulb" /><h3>Motivation</h3><p>Reach surfaces bigger than an arm: tables, counters, whiteboards.</p></div>
-          <div class="card" data-reveal style="--i: 2"><Icon name="wipe" /><h3>Task</h3><p>Wipe a table while driving, then wipe only what is drawn.</p></div>
+          <div class="card" data-reveal style="--i: 2"><Icon name="wipe" /><h3>Test case</h3><p>Wiping: steady contact on a surface while the base drives. First rows across the table, then only what is drawn.</p></div>
         </div>
         <h3 data-reveal>What makes it hard</h3>
-        <div class="card hard" data-reveal><Icon name="cube" /><h3>Whole-body coordination</h3><p>The base and both 7-DOF arms are solved together in one QP: 17 variables, 100 times a second. While the base drives, the hand has to stay pressed on the table, so every cycle the solver splits the motion between base and arms without over-reaching, hitting a joint limit or swinging an elbow into the table.</p></div>
+        <div class="grid-2 hard">
+          <div class="card" data-reveal style="--i: 0"><Icon name="cube" /><h3>Whole-body coordination</h3><p>The base and both 7-DOF arms are solved together in one QP: 17 variables, 100 times a second. Every cycle the solver splits the motion between base and arms without over-reaching, hitting a joint limit or swinging an elbow into the table.</p></div>
+          <div class="card" data-reveal style="--i: 1"><Icon name="wipe" /><h3>Contact without a force sensor</h3><p>The joints can’t measure force, so the eraser is commanded below the surface and the joints’ stiffness does the pressing. On the robot, pressing 30 mm past touch cleared 100% of a line; 15 mm cleared 26%.</p></div>
+          <div class="card" data-reveal style="--i: 2"><Icon name="target" /><h3>Drift the wheels can’t see</h3><p>Wiping forces turned the base without turning its wheels, so odometry reported nothing and the robot hit the table. The head camera has to catch the drift from the table’s tags while the arm keeps wiping.</p></div>
+          <div class="card" data-reveal style="--i: 3"><Icon name="camera" /><h3>One camera, no GPU</h3><p>The ZED’s stereo depth needs an NVIDIA GPU we didn’t have. The table’s pose comes from AprilTags of known size in a single image, using our own calibration at 0.28 px error.</p></div>
+        </div>
         <h3 data-reveal>Where it’s useful</h3>
         <div class="grid-3 three">
           <div class="card" data-reveal style="--i: 0"><Icon name="home" /><h3>Homes</h3><p>Service robots that wipe kitchen counters and dining tables.</p></div>
@@ -70,6 +75,17 @@ const runSteps = [
         <h2 data-reveal>Introducing the team, Itty Kittymatics</h2>
         <p class="lede" data-reveal>The name is an homage to <em>inverse kinematics</em>.</p>
         <Team />
+        <h3 data-reveal>Who did what</h3>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <tbody>
+              <tr><th>Bryan</th><td>Whole-body IK, simulated odometry, robot runtime, line-following pipeline</td></tr>
+              <tr><th>Eva</th><td>Table keep-out, camera calibration, odometry drift correction</td></tr>
+              <tr><th>Liam</th><td>Planning and benchmarks, gripper integration, left-arm pickup</td></tr>
+              <tr><th>Varun</th><td>Table and object sensing, sim wiping, sim pickup while wiping, sim 2-arm pickup</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p class="thanks" data-reveal>With thanks to Gradient Robotics for the robot and grippers, Zi Wang for the initial IK stack, and the EECS 106A course staff.</p>
       </div>
     </section>
@@ -390,7 +406,7 @@ const runSteps = [
           <Media slug="real-left-pickup-2x-sdr" caption="Left arm lifts the block; right arm holds still" badge="Robot · 2×" ratio="3 / 4" />
         </div>
         <p class="prose" data-reveal>We integrated the custom grippers’ driver into our system, but a gripper was faulty and the camera’s 3D pose estimate, without depth, was not good enough. In the time we had, the left arm picks up one cylinder while the right arm holds still.</p>
-        <h3 data-reveal>Extra tasks: Picking up a block</h3>
+        <h3 data-reveal>Extra task: carrying a box with both arms</h3>
         <p class="prose" data-reveal>Can both arms carry something big? The robot squeezes an 8 in (20 cm) tagged cube between the flat sides of its hands and moves it between the table and a platform under it. The goal of this task was to solve for the lift and both arms with our IK solver. </p>
         <ol class="flow" data-reveal>
           <li><strong>Look</strong> The head camera reads the table tags and the box’s tags. The box’s height decides which way it goes.</li>
@@ -451,17 +467,7 @@ const runSteps = [
             <tbody>
               <tr><th>Stroke-tracked cleaning</th><td>Done on the robot: 98% of the 106A marks cleared</td></tr>
               <tr><th>Both arms</th><td>Clear, wipe and put back in simulation; pickup alone on the robot</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <h3 data-reveal>Who did what</h3>
-        <div class="table-scroll" data-reveal>
-          <table>
-            <tbody>
-              <tr><th>Bryan</th><td>Whole-body IK, simulated odometry, robot runtime, line-following pipeline</td></tr>
-              <tr><th>Eva</th><td>Table keep-out, camera calibration, odometry drift correction</td></tr>
-              <tr><th>Liam</th><td>Planning and benchmarks, gripper integration, left-arm pickup</td></tr>
-              <tr><th>Varun</th><td>Table and object sensing, sim wiping, sim pickup while wiping, sim 2-arm pickup</td></tr>
+              <tr><th>Two-arm box carry</th><td>In simulation: lift, base and both arms carry a 20 cm box between the table and a platform, placed within 4–13 mm</td></tr>
             </tbody>
           </table>
         </div>
@@ -503,7 +509,7 @@ const runSteps = [
             <Icon name="book" /><h4>Maver X4 documentation ↗</h4>
             <p>Hexfellow’s pages for the omnidirectional base.</p>
           </a>
-          <a class="card link" data-reveal href="https://www.stereolabs.com/products/zed-2" style="--i: 1">
+          <a class="card link" data-reveal href="https://www.stereolabs.com/products/zed-2i" style="--i: 1">
             <Icon name="camera" /><h4>ZED 2i camera ↗</h4>
             <p>Stereolabs product page and datasheet.</p>
           </a>
@@ -653,11 +659,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
   .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 46rem) { .stages { grid-template-columns: minmax(0, 1fr); } }
   .three { margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr); }
-  /* On wide screens the lone card follows the three-column rhythm: title left, text across the other two. */
-  @media (min-width: 800px) {
-    .hard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 1.25rem; align-content: start; justify-items: start; }
-    .hard > p { grid-column: 2; grid-row: 1 / span 2; }
-  }
+  .hard { gap: 1.25rem; align-items: stretch; margin-top: 1.5rem; }
   #conclusion .grid-2 { margin-top: 3rem; }
   @media (min-width: 641px) {
     #conclusion .table-scroll th:first-child { width: 13rem; }
