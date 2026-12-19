@@ -358,6 +358,29 @@ const runSteps = [
           <Media slug="real-left-pickup-2x-sdr" caption="Left arm lifts the block; right arm holds still" badge="Robot · 2×" ratio="3 / 4" />
         </div>
         <p class="prose" data-reveal>We integrated the custom grippers’ driver into our system, but a gripper was faulty and the camera’s 3D pose estimate, without depth, was not good enough. In the time we had, the left arm picks up one cylinder while the right arm holds still.</p>
+        <h3 data-reveal>Extra tasks: Picking up a block</h3>
+        <p class="prose" data-reveal>Can both arms carry something big? The robot squeezes an 8 in (20 cm) tagged cube between the flat sides of its hands and moves it between the table and a platform under it. The goal of this task was to solve for the lift and both arms with our IK solver. </p>
+        <ol class="flow" data-reveal>
+          <li><strong>Look</strong> The head camera reads the table tags and the box’s tags. The box’s height decides which way it goes.</li>
+          <li><strong>Squeeze</strong> Both hands press flat on opposite faces at about 40 N. The jaws stay closed.</li>
+          <li><strong>Carry</strong> Lift, base and arms move together: the base backs the box out past the table edge and drives it back in.</li>
+          <li><strong>Release</strong> The hands open, the base backs out, and the camera checks the box is within 3 cm of its goal.</li>
+        </ol>
+        <div class="pair">
+          <Media slug="sim-box-table-to-platform" caption="Table to under the table" badge="Sim · 4×" ratio="1280 / 784" />
+          <Media slug="sim-box-platform-to-table" caption="Under the table back up" badge="Sim · 4×" ratio="1280 / 784" />
+        </div>
+        <div class="table-scroll" data-reveal>
+          <table>
+            <thead><tr><th>Simulation run</th><th>Table to platform</th><th>Platform to table</th></tr></thead>
+            <tbody>
+              <tr><th>Total time</th><td>51 s</td><td>58 s</td></tr>
+              <tr><th>Placement error</th><td>4 mm</td><td>13 mm</td></tr>
+              <tr><th>Closest to table or platform</th><td>31 mm</td><td>33 mm</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose" data-reveal>We freed the lift, which is locked everywhere else, so the IK solves the base, lift and both arms together at 100 Hz. A box on the floor is out of reach: with the lift all the way down, the hands can’t hold anything below about 0.28 m, so “under the table” is a 20 cm platform. This runs in simulation only, as we unfortunately do not have access to the hardware</p>
       </div>
     </section>
 
@@ -406,7 +429,7 @@ const runSteps = [
               <tr><th>Bryan</th><td>Whole-body IK, simulated odometry, robot runtime, line-following pipeline</td></tr>
               <tr><th>Eva</th><td>Table keep-out, camera calibration, odometry drift correction</td></tr>
               <tr><th>Liam</th><td>Planning and benchmarks, gripper integration, left-arm pickup</td></tr>
-              <tr><th>Varun</th><td>Table and object sensing, simulated pickup while wiping</td></tr>
+              <tr><th>Varun</th><td>Table and object sensing, sim wiping, sim pickup while wiping, sim 2-arm pickup</td></tr>
             </tbody>
           </table>
         </div>
