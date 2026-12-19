@@ -150,7 +150,6 @@ function clearBoard() {
   strokes = 0;
   refused = false;
   marked.clear();
-  card.classList.remove('full');
 }
 
 // Draws one curve of the line, and plans the route that circles along it.
@@ -200,7 +199,6 @@ function extend(e: PointerEvent) {
     if (head === steps.length) clearBoard();
     if (refused || strokes === MAX_STROKES) {
       refused = true;
-      card.classList.add('full');
       return;
     }
     strokes++;
@@ -350,7 +348,6 @@ function drawFrame(now: number, dt: number) {
   drawRoute(now);
 
   const done = !fleet && head === steps.length;
-  if (done) card.classList.remove('full');
   card.classList.toggle('wiping', !fleet && head > 0 && !done);
   if (done && now - lastInk > (inside ? IDLE : DELAY)) resumeCat();
 }
