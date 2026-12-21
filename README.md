@@ -23,8 +23,4 @@ npm run build    # static site in dist/
 
 ## Deploy
 
-Live at https://twistyyb.github.io/itty-cleanimatics/. Every push to `main` builds and publishes the site, so run `git pull` before you start and `npm run build` before you push.
-
-## Do not change
-
-`https://twistyyb.github.io/itty-cleanimatics/#arms` was submitted on the course form. Keep the repo name, `site` and `base` in `astro.config.mjs`, and the `arms` section id. `npm run build` fails if the last three change.
+Live at [[https://twistyyb.github.io/itty-cleanimatics/](https://evyao.github.io/itty-cleanimatics/)]. Every push to `main` builds and publishes the site, so run `git pull` before you start and `npm run build` before you push.
